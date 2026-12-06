@@ -29,6 +29,8 @@ PATH = (0.28, 0.72)      # central corridor, as a share of frame width
 MIN_H = 0.15             # anything under 3 s away at walking speed fills at least this share of the frame height
 CONFIRM = 3              # detections in a row on a collision course before beeping (cuts one-frame noise)
 USER_HALF_WIDTH = 0.35   # metres: half a person's width plus a little room
+VEHICLE_MARGIN = 1.0     # metres: keep a wider berth from anything with an engine
+VEHICLES = {"car", "bus", "truck", "motorcycle"}
 WIDTH_M = {"person": 0.5, "bicycle": 0.6, "motorcycle": 0.8, "dog": 0.4, "cow": 0.7, "horse": 0.7,
            "car": 1.8, "bus": 2.5, "truck": 2.5}
 
@@ -95,7 +97,8 @@ class Track:
         big_enough = (b[3] - b[1]) >= MIN_H * height  # far-away boxes jitter and fake growth
         if not big_enough or self.miss_by is None:
             return False
-        limit = 0.5 + USER_HALF_WIDTH / WIDTH_M.get(self.name, 0.6)
+        margin = VEHICLE_MARGIN if self.name in VEHICLES else USER_HALF_WIDTH
+        limit = 0.5 + margin / WIDTH_M.get(self.name, 0.6)
         return self.miss_by < limit
 
 
