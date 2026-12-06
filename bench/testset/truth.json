@@ -1,0 +1,632 @@
+[
+ {
+  "file": "si_00_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "abhaya-libre-sinhala-400",
+  "text": "පැනඩෝල් පෙති"
+ },
+ {
+  "file": "si_00_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "abhaya-libre-sinhala-700",
+  "text": "පැනඩෝල් පෙති"
+ },
+ {
+  "file": "si_00_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "noto-sans-sinhala-sinhala-400",
+  "text": "පැනඩෝල් පෙති"
+ },
+ {
+  "file": "si_01_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "abhaya-libre-sinhala-700",
+  "text": "කොළඹ කොටුව"
+ },
+ {
+  "file": "si_01_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "noto-sans-sinhala-sinhala-400",
+  "text": "කොළඹ කොටුව"
+ },
+ {
+  "file": "si_01_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "noto-sans-sinhala-sinhala-700",
+  "text": "කොළඹ කොටුව"
+ },
+ {
+  "file": "si_02_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "noto-sans-sinhala-sinhala-400",
+  "text": "බස් නැවතුම"
+ },
+ {
+  "file": "si_02_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "noto-sans-sinhala-sinhala-700",
+  "text": "බස් නැවතුම"
+ },
+ {
+  "file": "si_02_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "noto-serif-sinhala-sinhala-400",
+  "text": "බස් නැවතුම"
+ },
+ {
+  "file": "si_03_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "noto-sans-sinhala-sinhala-700",
+  "text": "ඖෂධ ශාලාව"
+ },
+ {
+  "file": "si_03_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "noto-serif-sinhala-sinhala-400",
+  "text": "ඖෂධ ශාලාව"
+ },
+ {
+  "file": "si_03_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "yaldevi-sinhala-400",
+  "text": "ඖෂධ ශාලාව"
+ },
+ {
+  "file": "si_04_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "noto-serif-sinhala-sinhala-400",
+  "text": "කල් ඉකුත් වන දිනය"
+ },
+ {
+  "file": "si_04_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "yaldevi-sinhala-400",
+  "text": "කල් ඉකුත් වන දිනය"
+ },
+ {
+  "file": "si_04_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "abhaya-libre-sinhala-400",
+  "text": "කල් ඉකුත් වන දිනය"
+ },
+ {
+  "file": "si_05_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "yaldevi-sinhala-400",
+  "text": "ශ්‍රී ලංකා මහ බැංකුව"
+ },
+ {
+  "file": "si_05_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "abhaya-libre-sinhala-400",
+  "text": "ශ්‍රී ලංකා මහ බැංකුව"
+ },
+ {
+  "file": "si_05_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "abhaya-libre-sinhala-700",
+  "text": "ශ්‍රී ලංකා මහ බැංකුව"
+ },
+ {
+  "file": "si_06_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "abhaya-libre-sinhala-400",
+  "text": "රුපියල් පන්සියයි"
+ },
+ {
+  "file": "si_06_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "abhaya-libre-sinhala-700",
+  "text": "රුපියල් පන්සියයි"
+ },
+ {
+  "file": "si_06_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "noto-sans-sinhala-sinhala-400",
+  "text": "රුපියල් පන්සියයි"
+ },
+ {
+  "file": "si_07_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "abhaya-libre-sinhala-700",
+  "text": "දිනකට වරක් ආහාරයෙන් පසු"
+ },
+ {
+  "file": "si_07_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "noto-sans-sinhala-sinhala-400",
+  "text": "දිනකට වරක් ආහාරයෙන් පසු"
+ },
+ {
+  "file": "si_07_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "noto-sans-sinhala-sinhala-700",
+  "text": "දිනකට වරක් ආහාරයෙන් පසු"
+ },
+ {
+  "file": "si_08_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "noto-sans-sinhala-sinhala-400",
+  "text": "විදුලි බිල"
+ },
+ {
+  "file": "si_08_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "noto-sans-sinhala-sinhala-700",
+  "text": "විදුලි බිල"
+ },
+ {
+  "file": "si_08_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "noto-serif-sinhala-sinhala-400",
+  "text": "විදුලි බිල"
+ },
+ {
+  "file": "si_09_clean.png",
+  "lang": "si",
+  "level": "clean",
+  "font": "noto-sans-sinhala-sinhala-700",
+  "text": "ආයුබෝවන්"
+ },
+ {
+  "file": "si_09_mild.png",
+  "lang": "si",
+  "level": "mild",
+  "font": "noto-serif-sinhala-sinhala-400",
+  "text": "ආයුබෝවන්"
+ },
+ {
+  "file": "si_09_hard.png",
+  "lang": "si",
+  "level": "hard",
+  "font": "yaldevi-sinhala-400",
+  "text": "ආයුබෝවන්"
+ },
+ {
+  "file": "ta_00_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "catamaran-tamil-400",
+  "text": "பாராசிட்டமால் மாத்திரைகள்"
+ },
+ {
+  "file": "ta_00_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "hind-madurai-tamil-400",
+  "text": "பாராசிட்டமால் மாத்திரைகள்"
+ },
+ {
+  "file": "ta_00_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "hind-madurai-tamil-700",
+  "text": "பாராசிட்டமால் மாத்திரைகள்"
+ },
+ {
+  "file": "ta_01_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "hind-madurai-tamil-400",
+  "text": "கொழும்பு கோட்டை"
+ },
+ {
+  "file": "ta_01_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "hind-madurai-tamil-700",
+  "text": "கொழும்பு கோட்டை"
+ },
+ {
+  "file": "ta_01_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "noto-sans-tamil-tamil-400",
+  "text": "கொழும்பு கோட்டை"
+ },
+ {
+  "file": "ta_02_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "hind-madurai-tamil-700",
+  "text": "பேருந்து நிறுத்தம்"
+ },
+ {
+  "file": "ta_02_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "noto-sans-tamil-tamil-400",
+  "text": "பேருந்து நிறுத்தம்"
+ },
+ {
+  "file": "ta_02_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "noto-sans-tamil-tamil-700",
+  "text": "பேருந்து நிறுத்தம்"
+ },
+ {
+  "file": "ta_03_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "noto-sans-tamil-tamil-400",
+  "text": "மருந்தகம்"
+ },
+ {
+  "file": "ta_03_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "noto-sans-tamil-tamil-700",
+  "text": "மருந்தகம்"
+ },
+ {
+  "file": "ta_03_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "noto-serif-tamil-tamil-400",
+  "text": "மருந்தகம்"
+ },
+ {
+  "file": "ta_04_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "noto-sans-tamil-tamil-700",
+  "text": "காலாவதி தேதி"
+ },
+ {
+  "file": "ta_04_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "noto-serif-tamil-tamil-400",
+  "text": "காலாவதி தேதி"
+ },
+ {
+  "file": "ta_04_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "catamaran-tamil-400",
+  "text": "காலாவதி தேதி"
+ },
+ {
+  "file": "ta_05_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "noto-serif-tamil-tamil-400",
+  "text": "இலங்கை மத்திய வங்கி"
+ },
+ {
+  "file": "ta_05_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "catamaran-tamil-400",
+  "text": "இலங்கை மத்திய வங்கி"
+ },
+ {
+  "file": "ta_05_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "hind-madurai-tamil-400",
+  "text": "இலங்கை மத்திய வங்கி"
+ },
+ {
+  "file": "ta_06_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "catamaran-tamil-400",
+  "text": "ஐநூறு ரூபாய்"
+ },
+ {
+  "file": "ta_06_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "hind-madurai-tamil-400",
+  "text": "ஐநூறு ரூபாய்"
+ },
+ {
+  "file": "ta_06_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "hind-madurai-tamil-700",
+  "text": "ஐநூறு ரூபாய்"
+ },
+ {
+  "file": "ta_07_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "hind-madurai-tamil-400",
+  "text": "உணவுக்குப் பின் தினமும் ஒரு முறை"
+ },
+ {
+  "file": "ta_07_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "hind-madurai-tamil-700",
+  "text": "உணவுக்குப் பின் தினமும் ஒரு முறை"
+ },
+ {
+  "file": "ta_07_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "noto-sans-tamil-tamil-400",
+  "text": "உணவுக்குப் பின் தினமும் ஒரு முறை"
+ },
+ {
+  "file": "ta_08_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "hind-madurai-tamil-700",
+  "text": "மின்சார கட்டணம்"
+ },
+ {
+  "file": "ta_08_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "noto-sans-tamil-tamil-400",
+  "text": "மின்சார கட்டணம்"
+ },
+ {
+  "file": "ta_08_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "noto-sans-tamil-tamil-700",
+  "text": "மின்சார கட்டணம்"
+ },
+ {
+  "file": "ta_09_clean.png",
+  "lang": "ta",
+  "level": "clean",
+  "font": "noto-sans-tamil-tamil-400",
+  "text": "வணக்கம்"
+ },
+ {
+  "file": "ta_09_mild.png",
+  "lang": "ta",
+  "level": "mild",
+  "font": "noto-sans-tamil-tamil-700",
+  "text": "வணக்கம்"
+ },
+ {
+  "file": "ta_09_hard.png",
+  "lang": "ta",
+  "level": "hard",
+  "font": "noto-serif-tamil-tamil-400",
+  "text": "வணக்கம்"
+ },
+ {
+  "file": "en_00_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "noto-serif-latin-400",
+  "text": "PARACETAMOL 500 mg TABLETS"
+ },
+ {
+  "file": "en_00_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "noto-serif-latin-700",
+  "text": "PARACETAMOL 500 mg TABLETS"
+ },
+ {
+  "file": "en_00_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "roboto-latin-400",
+  "text": "PARACETAMOL 500 mg TABLETS"
+ },
+ {
+  "file": "en_01_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "noto-serif-latin-700",
+  "text": "Colombo Fort"
+ },
+ {
+  "file": "en_01_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "roboto-latin-400",
+  "text": "Colombo Fort"
+ },
+ {
+  "file": "en_01_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "roboto-latin-700",
+  "text": "Colombo Fort"
+ },
+ {
+  "file": "en_02_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "roboto-latin-400",
+  "text": "Bus No 138"
+ },
+ {
+  "file": "en_02_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "roboto-latin-700",
+  "text": "Bus No 138"
+ },
+ {
+  "file": "en_02_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "noto-serif-latin-400",
+  "text": "Bus No 138"
+ },
+ {
+  "file": "en_03_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "roboto-latin-700",
+  "text": "Pharmacy"
+ },
+ {
+  "file": "en_03_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "noto-serif-latin-400",
+  "text": "Pharmacy"
+ },
+ {
+  "file": "en_03_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "noto-serif-latin-700",
+  "text": "Pharmacy"
+ },
+ {
+  "file": "en_04_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "noto-serif-latin-400",
+  "text": "Expiry 03/2027"
+ },
+ {
+  "file": "en_04_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "noto-serif-latin-700",
+  "text": "Expiry 03/2027"
+ },
+ {
+  "file": "en_04_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "roboto-latin-400",
+  "text": "Expiry 03/2027"
+ },
+ {
+  "file": "en_05_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "noto-serif-latin-700",
+  "text": "Central Bank of Sri Lanka"
+ },
+ {
+  "file": "en_05_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "roboto-latin-400",
+  "text": "Central Bank of Sri Lanka"
+ },
+ {
+  "file": "en_05_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "roboto-latin-700",
+  "text": "Central Bank of Sri Lanka"
+ },
+ {
+  "file": "en_06_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "roboto-latin-400",
+  "text": "Five Hundred Rupees"
+ },
+ {
+  "file": "en_06_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "roboto-latin-700",
+  "text": "Five Hundred Rupees"
+ },
+ {
+  "file": "en_06_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "noto-serif-latin-400",
+  "text": "Five Hundred Rupees"
+ },
+ {
+  "file": "en_07_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "roboto-latin-700",
+  "text": "Take one tablet after meals"
+ },
+ {
+  "file": "en_07_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "noto-serif-latin-400",
+  "text": "Take one tablet after meals"
+ },
+ {
+  "file": "en_07_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "noto-serif-latin-700",
+  "text": "Take one tablet after meals"
+ },
+ {
+  "file": "en_08_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "noto-serif-latin-400",
+  "text": "Electricity Bill"
+ },
+ {
+  "file": "en_08_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "noto-serif-latin-700",
+  "text": "Electricity Bill"
+ },
+ {
+  "file": "en_08_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "roboto-latin-400",
+  "text": "Electricity Bill"
+ },
+ {
+  "file": "en_09_clean.png",
+  "lang": "en",
+  "level": "clean",
+  "font": "noto-serif-latin-700",
+  "text": "Welcome"
+ },
+ {
+  "file": "en_09_mild.png",
+  "lang": "en",
+  "level": "mild",
+  "font": "roboto-latin-400",
+  "text": "Welcome"
+ },
+ {
+  "file": "en_09_hard.png",
+  "lang": "en",
+  "level": "hard",
+  "font": "roboto-latin-700",
+  "text": "Welcome"
+ }
+]

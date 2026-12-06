@@ -3,7 +3,9 @@ name: Build test APK
 on:
   push:
     branches: [main]
+    paths-ignore: ["bench/**", ".github/workflows/bench.yml", "**.md"]
   pull_request:
+    paths-ignore: ["bench/**", ".github/workflows/bench.yml", "**.md"]
   workflow_dispatch:
 
 permissions:

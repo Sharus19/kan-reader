@@ -1,0 +1,42 @@
+name: OCR benchmark (Tesseract vs Qwen3.5)
+
+on:
+  push:
+    branches: [main]
+    paths: ["bench/**", ".github/workflows/bench.yml"]
+  workflow_dispatch:
+    inputs:
+      readers:
+        description: "Readers to run"
+        default: "tesseract,qwen-0.8b,qwen-2b"
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - name: Install Python packages (CPU only)
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -U transformers accelerate pillow numpy
+      - name: Cache model downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-qwen3.5-small-v1
+      - name: Run benchmark
+        run: python bench/compare.py --readers "${{ github.event.inputs.readers || 'tesseract,qwen-0.8b,qwen-2b' }}"
+      - name: Show results on the run page
+        if: always()
+        run: test -f bench/out/results.md && cat bench/out/results.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ocr-benchmark
+          path: bench/out/
