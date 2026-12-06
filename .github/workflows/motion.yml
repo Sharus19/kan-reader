@@ -23,8 +23,10 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install opencv-python-headless numpy
+      - name: Fetch freely licensed test clips from Wikimedia Commons
+        run: python motion/fetch_commons.py
       - name: Run
-        run: python motion/ttc.py
+        run: python motion/ttc.py && cat motion/clips/CREDITS.md >> motion/out/summary.md
       - name: Summary
         if: always()
         run: cat motion/out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
@@ -39,3 +41,4 @@ jobs:
             motion/out/*.mp4
             motion/out/*.csv
             motion/out/summary.md
+            motion/clips/CREDITS.md
