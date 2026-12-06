@@ -12,7 +12,9 @@ UA = {"User-Agent": "KanMotionPrototype/0.1 (https://github.com/Sharus19/kan-rea
 MAX = 6
 SEARCHES = ["walking street first person", "walk through market pedestrians", "pedestrian point of view sidewalk",
             "walking in Colombo", "walking street India video", "Shibuya Crossing video", "walking tour city street"]
-PINNED = ["File:Shibuya Crossing, Tokyo, Japan (video).webm"]
+PINNED = ["File:Shivaji Nagar Bus Station Bangalore - St. Marys Basilica - Cubbon Park.webm",
+          "File:Shibuya Crossing, Tokyo, Japan (video).webm"]
+RELEVANT = re.compile(r"walk|street|crossing|road|bus station|market|on foot|stroll", re.I)
 OK_LICENCE = re.compile(r"^(CC0|CC BY(-SA)? [0-9.]+|Public domain)", re.I)
 
 
@@ -52,7 +54,8 @@ def main():
         seen.update(titles)
         for i in range(0, len(titles), 10):
             cands += info(titles[i:i + 10])
-    good = [c for c in cands if OK_LICENCE.match(c["licence"]) and 20 <= c["duration"] <= 900 and c["width"] >= 640]
+    good = [c for c in cands if OK_LICENCE.match(c["licence"]) and 20 <= c["duration"] <= 900 and c["width"] >= 1280
+            and RELEVANT.search(c["title"]) and not re.search(r"time-?lapse|1930|protest", c["title"], re.I)]
     print(f"{len(cands)} candidates, {len(good)} usable")
     for c in good[:25]:
         print(f"  {c['duration']:>5.0f}s {c['width']}w {c['licence']:<14} {c['title']}")
@@ -62,7 +65,8 @@ def main():
         if n >= MAX:
             break
         n += 1
-        name = f"commons-{n}-" + re.sub(r"[^a-z0-9]+", "-", c["title"][5:].rsplit(".", 1)[0].lower())[:40].strip("-") + ".mp4"
+        slug = re.sub(r"[^a-z0-9]+", "-", c["title"][5:].rsplit(".", 1)[0].lower())[:40].strip("-") or "clip"
+        name = f"commons-{n}-{slug}.mp4"
         start = max(0, c["duration"] / 2 - 20)
         r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-user_agent", UA["User-Agent"], "-ss", f"{start:.1f}", "-i", c["src"],
                             "-t", "40", "-vf", "scale=-2:720", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",

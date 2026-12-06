@@ -151,6 +151,8 @@ def process(path):
                         (60, 60, 255) if ttc < DANGER else (60, 190, 255), 2, cv2.LINE_AA)
         vw.write(frame); k += 1
     vw.release(); cap.release()
+    if k == 0:
+        raise ValueError("no frames")
     dur = k / fps
     wav = OUT / f"{stem}-beeps.wav"
     a = (beeps(events, dur) * 32767).astype(np.int16)
@@ -170,7 +172,12 @@ def process(path):
 
 if __name__ == "__main__":
     clips = sorted(CLIPS.glob("*.mp4")) + sorted(CLIPS.glob("*.mov"))
-    results = [process(c) for c in clips]
+    results = []
+    for c in clips:
+        try:
+            results.append(process(c))
+        except Exception as e:  # one bad clip must not stop the others
+            print(f"skipped {c.name}: {e}")
     md = ["# Kan motion prototype", "", f"Detector: SSDLite MobileNetV3 (COCO), {FPS_DETECT} detections a second. "
           f"Warn under {WARN} s to contact, 'Stop' under {DANGER} s, only for objects in the central walking path.", "",
           "| Clip | Length | First warning | Beeps | Urgent beeps |", "|---|---:|---|---:|---:|"]
