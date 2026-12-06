@@ -84,6 +84,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.bench).setOnClickListener { runBench() }
         findViewById<Button>(R.id.share).setOnClickListener { shareLog() }
         findViewById<Button>(R.id.read).setOnClickListener { read() }
+        findViewById<Button>(R.id.repeat).setOnClickListener { repeatLast() }
 
         lang = Lang.load(this)
         log = PhaseLog(this)
@@ -227,11 +228,13 @@ class MainActivity : AppCompatActivity() {
             if (r.agree) " · reads match" else "")
 
         when (outcome) {
-            "nothing" -> { status(lang.nothingFound); resultView.text = ""; say(lang.nothingFound) }
+            "nothing" -> { lastText = lang.nothingFound; status(lang.nothingFound); resultView.text = ""; say(lang.nothingFound) }
             "not_sure", "not_sure_disagree" -> {
-                // Safety rule: never read out a guess. Show it to a sighted helper, but say "not sure".
+                // Safety rule: never read out a guess, and never show it either: a low-vision user could
+                // try to read it from the screen. The guess stays in the test log only.
+                lastText = lang.notSure
                 status(lang.notSure)
-                resultView.text = r.text
+                resultView.text = ""
                 say(lang.notSure)
             }
             else -> {

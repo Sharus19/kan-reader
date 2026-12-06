@@ -26,6 +26,11 @@ enum Lang: String, CaseIterable, Codable {
         }
     }
 
+    /// Label for the on-screen Repeat button (native-speaker check pending).
+    var repeatLabel: String {
+        switch self { case .english: "Repeat"; case .sinhala: "නැවත"; case .tamil: "மீண்டும்" }
+    }
+
     var reading: String {
         switch self { case .english: "Reading."; case .sinhala: "කියවමින්."; case .tamil: "படிக்கிறது." }
     }

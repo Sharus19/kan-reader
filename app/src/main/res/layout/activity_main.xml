@@ -70,6 +70,16 @@
                 android:textStyle="bold" />
 
             <Button
+                android:id="@+id/repeat"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1.3"
+                android:text="Repeat"
+                android:textStyle="bold"
+                android:contentDescription="Repeat. Says the last reading again. Volume down does the same." />
+
+            <Button
                 android:id="@+id/bench"
                 android:layout_width="0dp"
                 android:layout_height="56dp"

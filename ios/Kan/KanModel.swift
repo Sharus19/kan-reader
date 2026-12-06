@@ -73,12 +73,13 @@ final class KanModel: ObservableObject {
         info = "Aim \(aimMs) ms · photo \(captureMs) ms · read \(r.ms) ms · confidence \(r.confidence)% / \(r.confidence2)%" + (r.agree ? " · reads match" : "")
         switch outcome {
         case "nothing":
-            status = lang.nothingFound; result = ""; say(lang.nothingFound)
+            lastText = lang.nothingFound; status = lang.nothingFound; result = ""; say(lang.nothingFound)
         case "read":
             lastText = r.text; status = lang.nameInOwnScript; result = r.text; say(r.text)
         default:
-            // Safety rule: never read out a guess. Show it to a sighted helper, but say "not sure".
-            status = lang.notSure; result = r.text; say(lang.notSure)
+            // Safety rule: never read out a guess, and never show it either: a low-vision user could
+            // try to read it from the screen. The guess stays in the test log only.
+            lastText = lang.notSure; status = lang.notSure; result = ""; say(lang.notSure)
         }
     }
 

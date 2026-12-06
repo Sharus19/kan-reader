@@ -38,6 +38,17 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent).tint(amber).foregroundStyle(ink)
                 .accessibilityHint("Aims with beeps, then reads the text aloud. The volume up button does the same.")
 
+                Button { kan.repeatLast() } label: {
+                    Label(kan.lang.repeatLabel, systemImage: "arrow.counterclockwise")
+                        .font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 56)
+                }
+                .buttonStyle(.bordered).tint(amber)
+                .accessibilityLabel("Repeat")
+                .accessibilityHint("Says the last reading again. The volume down button does the same.")
+            }
+
+            HStack(spacing: 12) {
+
                 Button { kan.nextLanguage() } label: {
                     Text(kan.lang.nameInOwnScript).font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 56)
                 }
