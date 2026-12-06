@@ -10,7 +10,7 @@ Rules for this film
 - Only show what Kan does today: reads printed text aloud, offline, in three languages, says "not sure" instead of guessing.
 - Captions in all versions. The AI-content disclosure stays on when published.
 
-## 1. Story (narration, 112 words)
+## 1. Story (narration, 101 words)
 
 1. Malini has read the world with her hands for thirty years. But every medicine box feels the same.
 2. Her grandson's old phone was sitting in a drawer. Today it gets a new job.
