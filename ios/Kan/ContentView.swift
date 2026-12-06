@@ -36,7 +36,9 @@ struct ContentView: View {
                     Text("Read").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 56)
                 }
                 .buttonStyle(.borderedProminent).tint(amber).foregroundStyle(ink)
-                .accessibilityHint("Aims with beeps, then reads the text aloud. The volume up button does the same.")
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.8).onEnded { _ in kan.playIntro() })
+                .accessibilityHint("Aims with beeps, then reads the text aloud. The volume up button does the same. Press and hold for instructions.")
+                .accessibilityAction(named: "Instructions") { kan.playIntro() }
 
                 Button { kan.repeatLast() } label: {
                     Label(kan.lang.repeatLabel, systemImage: "arrow.counterclockwise")

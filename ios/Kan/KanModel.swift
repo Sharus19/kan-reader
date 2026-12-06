@@ -21,7 +21,33 @@ final class KanModel: ObservableObject {
         camera.start()
         status = lang.nameInOwnScript
         work.async { [reader, lang] in reader.preload(lang) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.say(self.lang.ready) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            if UserDefaults.standard.bool(forKey: "kan.introDone") { self.say(self.lang.ready) }
+            else { self.firstRun() }
+        }
+    }
+
+    // MARK: - Onboarding
+
+    private var firstSession = false
+
+    /// First launch: say how to change language in all three languages, then the walkthrough.
+    private func firstRun() {
+        firstSession = true
+        UserDefaults.standard.set(true, forKey: "kan.introDone")
+        speaker.stop()
+        for l in Lang.allCases { speaker.say(l.languageHint, l, interrupt: false) }
+        showIntro(interrupt: false)
+    }
+
+    /// The spoken walkthrough. Long press on Read plays it again.
+    func playIntro() { showIntro(interrupt: true) }
+
+    private func showIntro(interrupt: Bool) {
+        lastText = lang.intro
+        status = lang.nameInOwnScript
+        result = lang.intro
+        if !speaker.say(lang.intro, lang, interrupt: interrupt), !lang.noVoice.isEmpty { speaker.sayEnglish(lang.noVoice) }
     }
 
     func say(_ text: String) {
@@ -34,6 +60,7 @@ final class KanModel: ObservableObject {
 
     func read() {
         guard !busy else { return }
+        firstSession = false
         busy = true
         speaker.stop()
         status = lang.reading
@@ -95,5 +122,7 @@ final class KanModel: ObservableObject {
         lastText = nil
         work.async { [reader, lang] in reader.preload(lang) }
         say(lang.nameInOwnScript + ". " + lang.ready)
+        // While someone is still finding their language on first launch, walk them through in each one they pick.
+        if firstSession { result = lang.intro; lastText = lang.intro; speaker.say(lang.intro, lang, interrupt: false) }
     }
 }

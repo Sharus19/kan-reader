@@ -66,6 +66,7 @@
                 android:layout_weight="1.3"
                 android:backgroundTint="@color/amber"
                 android:text="Read"
+                android:contentDescription="Read. Press and hold for instructions."
                 android:textColor="@color/ink"
                 android:textStyle="bold" />
 

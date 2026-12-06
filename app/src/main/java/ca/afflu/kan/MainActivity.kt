@@ -84,6 +84,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.bench).setOnClickListener { runBench() }
         findViewById<Button>(R.id.share).setOnClickListener { shareLog() }
         findViewById<Button>(R.id.read).setOnClickListener { read() }
+        findViewById<Button>(R.id.read).setOnLongClickListener { showIntro(interrupt = true); true }
         findViewById<Button>(R.id.repeat).setOnClickListener { repeatLast() }
 
         lang = Lang.load(this)
@@ -112,8 +113,27 @@ class MainActivity : AppCompatActivity() {
     private fun announceReady() {
         if (announced || !readerReady || !speaker.ready) return
         announced = true
-        status(lang.ready)
-        say(lang.ready)
+        val prefs = getSharedPreferences("kan", MODE_PRIVATE)
+        if (prefs.getBoolean("introDone", false)) {
+            status(lang.ready)
+            say(lang.ready)
+        } else {
+            // First launch: say how to change language in all three languages, then the walkthrough.
+            prefs.edit().putBoolean("introDone", true).apply()
+            firstSession = true
+            speaker.stop()
+            Lang.entries.forEach { speaker.say(it.languageHint, it, interrupt = false) }
+            showIntro(interrupt = false)
+        }
+    }
+
+    private var firstSession = false
+
+    private fun showIntro(interrupt: Boolean) {
+        lastText = lang.intro
+        status(lang.nameInOwnScript)
+        resultView.text = lang.intro
+        if (!speaker.say(lang.intro, lang, interrupt) && lang != Lang.ENGLISH) speaker.sayEnglish(lang.noVoice)
     }
 
     private fun startCamera() {
@@ -173,6 +193,7 @@ class MainActivity : AppCompatActivity() {
     // ---------- reading ----------
 
     private fun read() {
+        firstSession = false
         if (busy) return
         val capture = imageCapture
         if (!readerReady || capture == null) {
@@ -258,6 +279,8 @@ class MainActivity : AppCompatActivity() {
         info("Language: ${lang.nameInOwnScript}")
         if (!speaker.say(lang.nameInOwnScript, lang)) speaker.sayEnglish("${lang.name.lowercase()}. ${lang.noVoice}")
         work.execute { reader.preload(lang) }
+        // While someone is still finding their language on first launch, walk them through in each one they pick.
+        if (firstSession) { lastText = lang.intro; resultView.text = lang.intro; speaker.say(lang.intro, lang, interrupt = false) }
     }
 
     /** Speak in the current language, or explain in English when the phone has no voice for it. */
