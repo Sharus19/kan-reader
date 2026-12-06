@@ -27,6 +27,10 @@ WINDOW = 1.0             # seconds of history used to measure growth
 MIN_SCORE = 0.40
 PATH = (0.28, 0.72)      # central corridor, as a share of frame width
 MIN_H = 0.15             # anything under 3 s away at walking speed fills at least this share of the frame height
+CONFIRM = 3              # detections in a row on a collision course before beeping (cuts one-frame noise)
+USER_HALF_WIDTH = 0.35   # metres: half a person's width plus a little room
+WIDTH_M = {"person": 0.5, "bicycle": 0.6, "motorcycle": 0.8, "dog": 0.4, "cow": 0.7, "horse": 0.7,
+           "car": 1.8, "bus": 2.5, "truck": 2.5}
 
 W = SSDLite320_MobileNet_V3_Large_Weights.COCO_V1
 NAMES = W.meta["categories"]
@@ -63,7 +67,7 @@ class Track:
     def __init__(self, box, name, t):
         Track.n += 1
         self.id, self.name, self.hist, self.missed = Track.n, name, [(t, box)], 0
-        self.ttc = None
+        self.ttc, self.miss_by, self.streak = None, None, 0
 
     def update(self, box, t):
         self.hist.append((t, box)); self.missed = 0
@@ -73,6 +77,12 @@ class Track:
             size = np.array([math.sqrt(max(1, (b[2] - b[0]) * (b[3] - b[1]))) for _, b in self.hist])
             rate = np.polyfit(ts, np.log(size), 1)[0]          # relative growth per second
             self.ttc = 1.0 / rate if rate > 0.02 else None      # shrinking or steady: no contact
+            # Where will it be when it reaches us? Offset from straight ahead, measured in the object's
+            # own widths (image x / image width = real X / real width, so no distance is needed).
+            r = np.array([((b[0] + b[2]) / 2 - self.cx0) / max(1, b[2] - b[0]) for _, b in self.hist])
+            slope, now = np.polyfit(ts, r, 1)
+            now = now + slope * ts[-1]
+            self.miss_by = abs(now + slope * self.ttc) if self.ttc else None
         return self
 
     @property
@@ -80,9 +90,13 @@ class Track:
         return self.hist[-1][1]
 
     def in_path(self, width, height):
+        """Big enough to be close, and predicted to reach us rather than pass to one side."""
         b = self.box
         big_enough = (b[3] - b[1]) >= MIN_H * height  # far-away boxes jitter and fake growth
-        return big_enough and b[2] > PATH[0] * width and b[0] < PATH[1] * width
+        if not big_enough or self.miss_by is None:
+            return False
+        limit = 0.5 + USER_HALF_WIDTH / WIDTH_M.get(self.name, 0.6)
+        return self.miss_by < limit
 
 
 def beeps(events, duration, sr=44100):
@@ -123,9 +137,13 @@ def process(path):
                 if bi is None: tr.missed += 1
                 else: used.add(bi); tr.update(dets[bi][0], t)
             for i, (box, name, sc) in enumerate(dets):
-                if i not in used: tracks.append(Track(box, name, t))
+                if i not in used:
+                    nt = Track(box, name, t); nt.cx0 = w / 2; tracks.append(nt)
             tracks = [tr for tr in tracks if tr.missed <= 3]
-            danger = [tr for tr in tracks if tr.ttc and tr.ttc < WARN and tr.in_path(w, h) and tr.missed == 0]
+            for tr in tracks:
+                on_course = bool(tr.ttc and tr.ttc < WARN and tr.in_path(w, h) and tr.missed == 0)
+                tr.streak = tr.streak + 1 if on_course else 0
+            danger = [tr for tr in tracks if tr.streak >= CONFIRM]
             top = min(danger, key=lambda x: x.ttc) if danger else None
             alert = (top.ttc, top.name) if top else (None, None)
             rows.append({"t": round(t, 2), "objects": len(tracks), "alert_ttc": round(top.ttc, 2) if top else "",
@@ -137,11 +155,10 @@ def process(path):
             events.append((t, level))
             next_beep = t + max(0.12, 0.6 * ttc / WARN)
         # drawing
-        cv2.rectangle(frame, (int(PATH[0] * w), 0), (int(PATH[1] * w), h), (90, 90, 90), 1)
         for tr in tracks:
             if tr.missed: continue
             b = [int(v) for v in tr.box]
-            hot = tr.ttc and tr.ttc < WARN and tr.in_path(w, h)
+            hot = tr.streak >= CONFIRM
             col = (40, 40, 230) if hot and tr.ttc < DANGER else (40, 170, 240) if hot else (200, 200, 200)
             cv2.rectangle(frame, (b[0], b[1]), (b[2], b[3]), col, 3 if hot else 1)
             label = f"{tr.name}" + (f" {tr.ttc:.1f}s" if tr.ttc and tr.ttc < 15 else "")
@@ -182,7 +199,8 @@ if __name__ == "__main__":
             print(f"skipped {c.name}: {e}")
     md = ["# Kan motion prototype", "", f"Detector: SSDLite MobileNetV3 (COCO), {FPS_DETECT} detections a second. "
           f"Warn under {WARN} s to contact, 'Stop' under {DANGER} s, only for objects in the central walking path "
-          f"and at least {int(MIN_H*100)}% of the frame tall.", "",
+          f"and at least {int(MIN_H*100)}% of the frame tall, predicted to reach the user rather than pass by, "
+          f"for {CONFIRM} detections in a row.", "",
           "| Clip | Length | First warning | Beeps | Urgent beeps |", "|---|---:|---|---:|---:|"]
     for r in results:
         md.append(f"| {r['clip']} | {r['seconds']} s | {r['first_warning']} | {r['beeps']} | {r['danger_beeps']} |")
