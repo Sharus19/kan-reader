@@ -44,7 +44,7 @@ Keep `kan-upload.jks` and the passwords in a password manager. Never commit them
 - Feature graphic: `en-US/images/featureGraphic.png` (1024 x 500)
 - Phone screenshots (at least 2): take them on the test phone. Suggested: the ready screen, a label being read, and the "not sure" screen.
 - Category: Tools. Tags: accessibility, reader.
-- Contact email: sharaphaajan@gmail.com (or a project address). Website: https://kan.afflu.ca
+- Contact email: kan@afflu.ca (an alias on the afflu.ca domain). Website: https://kan.afflu.ca
 - Privacy policy URL: https://kan.afflu.ca/privacy.html
 
 **App content**

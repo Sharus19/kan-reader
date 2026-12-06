@@ -20,4 +20,4 @@ Kan does not collect information from anyone, including children.
 If this policy changes, the new version will be posted at https://kan.afflu.ca/privacy.html and in the app's source code at https://github.com/Sharus19/kan-reader.
 
 ## Contact
-Sharu Sivapalan, sharaphaajan@gmail.com
+Sharu Sivapalan, kan@afflu.ca
