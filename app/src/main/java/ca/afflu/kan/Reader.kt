@@ -14,6 +14,11 @@ class Reader(ctx: Context) {
 
     data class Result(val text: String, val confidence: Int, val ms: Long)
 
+    /** A checked reading: two looks at the same photo. [safe] means Kan may say it aloud. */
+    data class Checked(val text: String, val confidence: Int, val confidence2: Int, val agree: Boolean, val ms: Long) {
+        val safe: Boolean get() = text.isNotBlank() && agree && confidence >= MIN_CONFIDENCE
+    }
+
     private val dataDir: File = File(ctx.filesDir, "ocr")
     private val engines = HashMap<Lang, TessBaseAPI>()
 
@@ -53,6 +58,21 @@ class Reader(ctx: Context) {
         return Result(clean(raw), confidence, ms)
     }
 
+    /**
+     * Read twice: the photo as taken, then the same photo at another size. Tesseract's mistakes
+     * change with size, so two matching reads with high confidence are much less likely to be wrong.
+     * On the benchmark this cut wrongly spoken lines from 7 of 90 to 0 (see docs/OCR_BENCHMARK.md).
+     */
+    fun readChecked(bitmap: Bitmap, lang: Lang): Checked {
+        val first = read(bitmap, lang)
+        if (first.text.isBlank() || first.confidence < MIN_CONFIDENCE) {
+            return Checked(first.text, first.confidence, 0, false, first.ms)
+        }
+        val second = read(otherSize(bitmap), lang)
+        val agree = same(first.text, second.text)
+        return Checked(first.text, first.confidence, second.confidence, agree, first.ms + second.ms)
+    }
+
     /** Warm up a model in the background so the first real read is not slow. */
     fun preload(lang: Lang) {
         synchronized(this) { engine(lang) }
@@ -65,12 +85,40 @@ class Reader(ctx: Context) {
     }
 
     companion object {
-        /** Keep lines that look like real words; drop specks Tesseract reads as "|" or "~". */
+        /** Below this confidence on the first read, Kan says "not sure" instead of reading. */
+        const val MIN_CONFIDENCE = 80
+
+        private val EDGE_MARKS = Regex("^[.,_|'\"`~\\-]+|[.,_|'\"`~\\-]+$")
+
+        /**
+         * Keep lines that look like real words and tidy what Tesseract adds:
+         * stray marks at word edges ("_", "|", ".."), zero-width non-joiners, and the
+         * Sinhala vowel ඖ written as two parts (ඔ + ෟ), which sounds the same.
+         */
         fun clean(raw: String): String = raw
+            .replace("\u200C", "")
+            .replace("\u0D94\u0DDF", "\u0D96")
             .lines()
-            .map { it.trim().replace(Regex("\\s+"), " ") }
+            .map { line ->
+                line.trim().split(Regex("\\s+"))
+                    .filter { tok -> tok.any { it.isLetterOrDigit() } }
+                    .map { tok -> tok.replace(EDGE_MARKS, "").ifEmpty { tok } }
+                    .joinToString(" ")
+            }
             .filter { line -> line.count { it.isLetterOrDigit() } >= 2 }
             .joinToString("\n")
+
+        /** Two readings match if they are the same text, ignoring spacing and zero-width joiners. */
+        fun same(a: String, b: String): Boolean {
+            fun norm(s: String) = s.replace("\u200D", "").split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+            return norm(a) == norm(b)
+        }
+
+        /** Small crops get bigger, big photos get smaller, so the second read sees a different picture. */
+        fun otherSize(src: Bitmap): Bitmap {
+            val f = if (maxOf(src.width, src.height) <= 1400) 1.5f else 0.67f
+            return Bitmap.createScaledBitmap(src, (src.width * f).toInt(), (src.height * f).toInt(), true)
+        }
 
         /** Rotate upright and shrink very large photos, which slow Tesseract without helping it. */
         fun prepare(src: Bitmap, rotationDegrees: Int, maxSide: Int = 2000): Bitmap {

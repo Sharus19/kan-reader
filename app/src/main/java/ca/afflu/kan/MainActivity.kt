@@ -197,7 +197,7 @@ class MainActivity : AppCompatActivity() {
                 } finally {
                     image.close()
                 }
-                val result = reader.read(bitmap, lang)
+                val result = reader.readChecked(bitmap, lang)
                 val total = SystemClock.elapsedRealtime() - t0
                 main.post { finish(result, aimMs, captureMs, total) }
             }
@@ -213,19 +213,22 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    private fun finish(r: Reader.Result, aimMs: Long, captureMs: Long, totalMs: Long) {
+    private fun finish(r: Reader.Checked, aimMs: Long, captureMs: Long, totalMs: Long) {
         busy = false
         val outcome = when {
             r.text.isBlank() -> "nothing"
-            r.confidence < MIN_CONFIDENCE -> "not_sure"
-            else -> "read"
+            r.safe -> "read"
+            r.confidence < Reader.MIN_CONFIDENCE -> "not_sure"
+            else -> "not_sure_disagree"
         }
-        log.write("read", lang, aimMs, captureMs, r.ms, totalMs, r.text.length, r.confidence, outcome)
-        info("Aim ${aimMs} ms · photo ${captureMs} ms · read ${r.ms} ms · confidence ${r.confidence}%")
+        log.write("read", lang, aimMs, captureMs, r.ms, totalMs, r.text.length, r.confidence, outcome,
+            confidence2 = r.confidence2, agree = r.agree)
+        info("Aim ${aimMs} ms · photo ${captureMs} ms · read ${r.ms} ms · confidence ${r.confidence}% / ${r.confidence2}%" +
+            if (r.agree) " · reads match" else "")
 
         when (outcome) {
             "nothing" -> { status(lang.nothingFound); resultView.text = ""; say(lang.nothingFound) }
-            "not_sure" -> {
+            "not_sure", "not_sure_disagree" -> {
                 // Safety rule: never read out a guess. Show it to a sighted helper, but say "not sure".
                 status(lang.notSure)
                 resultView.text = r.text
@@ -301,8 +304,4 @@ class MainActivity : AppCompatActivity() {
         analysisThread.shutdown()
     }
 
-    companion object {
-        /** Below this Tesseract confidence we say "not sure" instead of reading. Tuned in Phase 0. */
-        const val MIN_CONFIDENCE = 60
-    }
 }

@@ -7,6 +7,8 @@ People will trust what Kan says about their money and their medicine. These rule
 - If the reading is unclear (low confidence, blur, nothing found), Kan says **"Not sure. Move a little closer and try again."** It does not read out a best guess.
 - The confidence threshold lives in `MainActivity.MIN_CONFIDENCE`. Phase 0 tunes it with real photos. It may only go down with test results that show it is still safe.
 
+Text is read twice: the photo as taken, then the same photo at another size. Kan reads it aloud only when the two readings match and Tesseract is at least 80% confident. On the benchmark this took wrongly spoken lines from 7 of 90 to 0, while still reading 70 of 90 (docs/OCR_BENCHMARK.md).
+
 ## 2. Money is spoken only after two matching reads.
 
 When money recognition arrives (Phase 1), Kan says an amount only when two separate photos agree. If they disagree, it says "not sure". It never says an amount for a note it has not been trained on.

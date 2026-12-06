@@ -27,7 +27,7 @@ TESSDATA = ROOT.parent / "app" / "src" / "main" / "assets" / "tessdata"
 OUT = ROOT / "out"
 TESS = {"si": "sin", "ta": "tam", "en": "eng"}
 LANG_NAME = {"si": "Sinhala", "ta": "Tamil", "en": "English"}
-MIN_CONF = 60
+MIN_CONF = 80
 QWEN = {"qwen-0.8b": "Qwen/Qwen3.5-0.8B", "qwen-2b": "Qwen/Qwen3.5-2B"}
 
 
@@ -66,7 +66,34 @@ def blanks():
     return items
 
 
+def tidy(s):
+    """Same tidy-up as Reader.clean() in the app."""
+    s = s.replace("\u200c", "").replace("\u0d94\u0ddf", "\u0d96")
+    toks = [t for t in s.split() if any(c.isalnum() for c in t)]
+    return " ".join(re.sub(r"^[.,_|'\"`~\-]+|[.,_|'\"`~\-]+$", "", t) or t for t in toks)
+
+
 def tesseract_reader():
+    """The app's rule: tidy, read twice (as taken, then 1.5x), speak only if both reads
+    match and the first is at least MIN_CONF confident."""
+    raw = tesseract_raw()
+
+    def run(path, lang):
+        a, ca = raw(path, lang)
+        a = tidy(a)
+        if not norm(a) or ca < MIN_CONF:
+            return a, ca
+        im = Image.open(path)
+        big = OUT / "_second_read.png"
+        im.resize((int(im.width * 1.5), int(im.height * 1.5)), Image.LANCZOS).save(big)
+        b, cb = raw(big, lang)
+        b = tidy(b)
+        ok = norm(a) == norm(b)
+        return a, (ca if ok else 0.0)
+    return run
+
+
+def tesseract_raw():
     def run(path, lang):
         out = subprocess.run(
             ["tesseract", str(path), "-", "--tessdata-dir", str(TESSDATA), "-l", TESS[lang], "--psm", "7", "--oem", "1", "-c", "tessedit_create_tsv=1"],
@@ -76,7 +103,7 @@ def tesseract_reader():
             f = line.split("\t")
             if len(f) == 12 and f[11].strip() and float(f[10]) >= 0:
                 words.append(f[11]); confs.append(float(f[10]))
-        # Same rule as the app: speak only when mean word confidence is at least 60.
+        # Mean word confidence, 0 to 100.
         return " ".join(words), (sum(confs) / len(confs) if confs else 0.0)
     return run
 
@@ -151,7 +178,7 @@ def main():
           "CER = character error rate (lower is better). Exact = lines read perfectly. "
           "Seconds are on a CI runner CPU, not a phone.", "",
           "Wrong but spoken = lines Kan would say aloud with a mistake in them (the dangerous case). "
-          "Tesseract is held back below 60% confidence, as in the app; Qwen has no confidence score.", "",
+          "Tesseract follows the app's rule: two reads must match and the first must be at least 80% confident. Qwen has no confidence score.", "",
           "| Reader | Language | Quality | CER | Exact | Wrong but spoken | s/line |", "|---|---|---|---:|---:|---:|---:|"]
     for name in names:
         for lang in ("si", "ta", "en"):
