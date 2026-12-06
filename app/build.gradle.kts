@@ -16,6 +16,7 @@ android {
         targetSdk = 36    // Google Play requires API 36 for new apps from 2026-08-31
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Play upload key. CI fills these from repository secrets; without them only debug builds are made.
@@ -37,6 +38,14 @@ android {
             if (keystore != null) signingConfig = signingConfigs.getByName("upload")
         }
     }
+    // On-device tests read the same benchmark pictures as bench/compare.py (bench/testset, bench/photos).
+    sourceSets {
+        getByName("androidTest") { assets.srcDirs("$rootDir/bench") }
+    }
+    packaging {
+        resources.excludes += setOf("**/*.py", "out/**")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -58,4 +67,8 @@ dependencies {
 
     // Tesseract 5 for Android (Apache 2.0): offline text reading
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
