@@ -26,6 +26,7 @@ WARN, DANGER = 3.0, 1.5  # seconds
 WINDOW = 1.0             # seconds of history used to measure growth
 MIN_SCORE = 0.40
 PATH = (0.28, 0.72)      # central corridor, as a share of frame width
+MIN_H = 0.15             # anything under 3 s away at walking speed fills at least this share of the frame height
 
 W = SSDLite320_MobileNet_V3_Large_Weights.COCO_V1
 NAMES = W.meta["categories"]
@@ -67,7 +68,7 @@ class Track:
     def update(self, box, t):
         self.hist.append((t, box)); self.missed = 0
         self.hist = [h for h in self.hist if t - h[0] <= WINDOW]
-        if len(self.hist) >= 5:
+        if len(self.hist) >= 7:
             ts = np.array([h[0] for h in self.hist])
             size = np.array([math.sqrt(max(1, (b[2] - b[0]) * (b[3] - b[1]))) for _, b in self.hist])
             rate = np.polyfit(ts, np.log(size), 1)[0]          # relative growth per second
@@ -78,9 +79,10 @@ class Track:
     def box(self):
         return self.hist[-1][1]
 
-    def in_path(self, width):
+    def in_path(self, width, height):
         b = self.box
-        return b[2] > PATH[0] * width and b[0] < PATH[1] * width
+        big_enough = (b[3] - b[1]) >= MIN_H * height  # far-away boxes jitter and fake growth
+        return big_enough and b[2] > PATH[0] * width and b[0] < PATH[1] * width
 
 
 def beeps(events, duration, sr=44100):
@@ -123,7 +125,7 @@ def process(path):
             for i, (box, name, sc) in enumerate(dets):
                 if i not in used: tracks.append(Track(box, name, t))
             tracks = [tr for tr in tracks if tr.missed <= 3]
-            danger = [tr for tr in tracks if tr.ttc and tr.ttc < WARN and tr.in_path(w) and tr.missed == 0]
+            danger = [tr for tr in tracks if tr.ttc and tr.ttc < WARN and tr.in_path(w, h) and tr.missed == 0]
             top = min(danger, key=lambda x: x.ttc) if danger else None
             alert = (top.ttc, top.name) if top else (None, None)
             rows.append({"t": round(t, 2), "objects": len(tracks), "alert_ttc": round(top.ttc, 2) if top else "",
@@ -139,7 +141,7 @@ def process(path):
         for tr in tracks:
             if tr.missed: continue
             b = [int(v) for v in tr.box]
-            hot = tr.ttc and tr.ttc < WARN and tr.in_path(w)
+            hot = tr.ttc and tr.ttc < WARN and tr.in_path(w, h)
             col = (40, 40, 230) if hot and tr.ttc < DANGER else (40, 170, 240) if hot else (200, 200, 200)
             cv2.rectangle(frame, (b[0], b[1]), (b[2], b[3]), col, 3 if hot else 1)
             label = f"{tr.name}" + (f" {tr.ttc:.1f}s" if tr.ttc and tr.ttc < 15 else "")
@@ -179,7 +181,8 @@ if __name__ == "__main__":
         except Exception as e:  # one bad clip must not stop the others
             print(f"skipped {c.name}: {e}")
     md = ["# Kan motion prototype", "", f"Detector: SSDLite MobileNetV3 (COCO), {FPS_DETECT} detections a second. "
-          f"Warn under {WARN} s to contact, 'Stop' under {DANGER} s, only for objects in the central walking path.", "",
+          f"Warn under {WARN} s to contact, 'Stop' under {DANGER} s, only for objects in the central walking path "
+          f"and at least {int(MIN_H*100)}% of the frame tall.", "",
           "| Clip | Length | First warning | Beeps | Urgent beeps |", "|---|---:|---|---:|---:|"]
     for r in results:
         md.append(f"| {r['clip']} | {r['seconds']} s | {r['first_warning']} | {r['beeps']} | {r['danger_beeps']} |")

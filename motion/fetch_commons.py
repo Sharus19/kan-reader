@@ -39,7 +39,7 @@ def info(titles):
         der = [x for x in vi.get("derivatives", []) if "720p" in x.get("transcodekey", "") and x.get("type", "").startswith("video/webm")]
         src = der[0]["src"] if der else vi["url"]
         out.append({"title": p["title"], "licence": lic, "artist": artist, "duration": dur, "width": vi.get("width", 0),
-                    "page": vi.get("descriptionurl"), "src": src})
+                    "page": vi.get("descriptionurl"), "src": src, "orig": vi["url"]})
     return out
 
 
@@ -68,11 +68,18 @@ def main():
         slug = re.sub(r"[^a-z0-9]+", "-", c["title"][5:].rsplit(".", 1)[0].lower())[:40].strip("-") or "clip"
         name = f"commons-{n}-{slug}.mp4"
         start = max(0, c["duration"] / 2 - 20)
-        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-user_agent", UA["User-Agent"], "-ss", f"{start:.1f}", "-i", c["src"],
-                            "-t", "40", "-vf", "scale=-2:720", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                            str(CLIPS / name)])
-        if r.returncode != 0:
-            n -= 1; continue
+        ok = False
+        for src in (c["src"], c["orig"]):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-user_agent", UA["User-Agent"], "-ss", f"{start:.1f}", "-i", src,
+                            "-t", "40", "-vf", "scale=-2:720,fps=30", "-an", "-c:v", "libx264", "-preset", "veryfast",
+                            "-crf", "23", "-pix_fmt", "yuv420p", str(CLIPS / name)])
+            frames = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
+                                     "stream=nb_read_packets", "-of", "csv=p=0", str(CLIPS / name)], capture_output=True, text=True).stdout.strip()
+            if frames.isdigit() and int(frames) > 300:
+                ok = True; break
+            print(f"  retrying {c['title']} from the original file (got {frames or 0} frames)")
+        if not ok:
+            (CLIPS / name).unlink(missing_ok=True); n -= 1; continue
         credits.append(f"- `{name}`: [{c['title'][5:]}]({c['page']}) by {c['artist'] or 'unknown'}, {c['licence']} "
                        f"(40 s from {start:.0f} s, scaled to 720p, sound removed)")
     (CLIPS / "CREDITS.md").write_text("\n".join(credits) + "\n")
