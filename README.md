@@ -22,6 +22,13 @@ The screen is only for sighted helpers and testers. Everything a user needs is s
 
 Everything happens on the phone. The app has **no internet permission**, so it cannot send photos or text anywhere.
 
+
+## Free, always
+
+Kan is free for everyone who uses it, forever: no price, no ads, no subscriptions, no in-app purchases, and no selling or collecting of data. Supporters and partners fund the work. This is a founding promise of the project, and the Apache 2.0 licence means anyone can keep the code free even if we cannot.
+
+Privacy policy: [PRIVACY.md](PRIVACY.md)
+
 ## Phase 0: what this version tests
 
 This build answers the questions in the [build plan](docs/PHASE0.md) before we hand phones to anyone:

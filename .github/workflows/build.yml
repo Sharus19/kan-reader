@@ -14,6 +14,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_UPLOAD_KEY: ${{ secrets.KAN_KEYSTORE_B64 != '' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -24,12 +26,31 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.14.3"
 
       - name: Build debug APK
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Build signed Play bundle (only when the upload key secrets are set)
+        env:
+          KAN_KEYSTORE_B64: ${{ secrets.KAN_KEYSTORE_B64 }}
+          KAN_KEYSTORE_PASSWORD: ${{ secrets.KAN_KEYSTORE_PASSWORD }}
+          KAN_KEY_ALIAS: ${{ secrets.KAN_KEY_ALIAS }}
+          KAN_KEY_PASSWORD: ${{ secrets.KAN_KEY_PASSWORD }}
+        if: env.HAS_UPLOAD_KEY == 'true'
+        run: |
+          echo "$KAN_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          KAN_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks" gradle :app:bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab kan-reader-${{ github.run_number }}.aab
+          rm "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_UPLOAD_KEY == 'true'
+        with:
+          name: kan-reader-${{ github.run_number }}-play-bundle
+          path: kan-reader-${{ github.run_number }}.aab
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk kan-reader-${{ github.run_number }}.apk

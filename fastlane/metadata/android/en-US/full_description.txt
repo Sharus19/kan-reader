@@ -1,0 +1,27 @@
+Kan reads printed text aloud for people who are blind or have low vision. It works in Sinhala, Tamil and English, with no internet connection.
+
+Point the phone at a label, a letter or a sign and press volume up. Kan beeps faster as the picture gets sharp, takes the photo by itself, and reads the words out loud.
+
+HOW IT WORKS
+• Volume up: read what the camera sees
+• Volume down: say it again
+• Hold volume down: switch language (Sinhala, Tamil, English)
+
+SAFE BY DESIGN
+• Kan never guesses. It reads every photo twice and speaks only when both reads match and it is confident. Otherwise it says "not sure, try again" and shows the text on screen for a sighted helper.
+• Medicine labels are read exactly as printed. Always check doses with a doctor or pharmacist.
+
+PRIVATE
+• Works fully offline. The app has no internet permission.
+• Photos are never saved or sent anywhere.
+• No account, no ads, no tracking.
+
+FREE, ALWAYS
+Kan is free for everyone, with no ads, no subscriptions and no in-app purchases. It is open source under the Apache 2.0 licence, built for old and low-cost Android phones, and funded by supporters.
+
+Kan is a test release. Reading money, more voices and better accuracy are on the way. Tell us what works and what does not.
+
+Source code: https://github.com/Sharus19/kan-reader
+Website: https://kan.afflu.ca
+
+Kan means "eye" in Tamil (கண்) and "ears" in Sinhala (කන්).

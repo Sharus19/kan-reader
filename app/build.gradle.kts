@@ -8,19 +8,33 @@ val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
     namespace = "ca.afflu.kan"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ca.afflu.kan"
         minSdk = 24          // Android 7: covers the cheap used phones we expect
-        targetSdk = 35
+        targetSdk = 36    // Google Play requires API 36 for new apps from 2026-08-31
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+    }
+
+    // Play upload key. CI fills these from repository secrets; without them only debug builds are made.
+    val keystore = System.getenv("KAN_KEYSTORE_PATH")
+    signingConfigs {
+        if (keystore != null) {
+            create("upload") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("KAN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KAN_KEY_ALIAS")
+                keyPassword = System.getenv("KAN_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystore != null) signingConfig = signingConfigs.getByName("upload")
         }
     }
     compileOptions {
