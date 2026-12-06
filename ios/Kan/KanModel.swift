@@ -1,0 +1,98 @@
+import SwiftUI
+import UIKit
+
+/// The reading flow: aim by sound, take the photo, read twice, speak only when sure.
+final class KanModel: ObservableObject {
+    @Published var lang: Lang = Lang.saved
+    @Published var status = ""
+    @Published var result = ""
+    @Published var info = ""
+    @Published var busy = false
+
+    let camera = Camera()
+    let speaker = Speaker()
+    let log = PhaseLog()
+    private lazy var aimer = Aimer(camera: camera)
+    private let reader = Reader()
+    private var lastText: String?
+    private let work = DispatchQueue(label: "kan.read", qos: .userInitiated)
+
+    func start() {
+        camera.start()
+        status = lang.nameInOwnScript
+        work.async { [reader, lang] in reader.preload(lang) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.say(self.lang.ready) }
+    }
+
+    func say(_ text: String) {
+        if !speaker.say(text, lang) {
+            if !lang.noVoice.isEmpty { speaker.sayEnglish(lang.noVoice) }
+        }
+    }
+
+    // MARK: - Buttons
+
+    func read() {
+        guard !busy else { return }
+        busy = true
+        speaker.stop()
+        status = lang.reading
+        let t0 = Date()
+        aimer.guide { [weak self] aimMs in
+            guard let self else { return }
+            self.say(self.lang.reading)
+            let shot = Date()
+            self.camera.takePhoto { image in
+                let captureMs = Int(Date().timeIntervalSince(shot) * 1000)
+                guard let image, let cg = Reader.prepare(image) else {
+                    self.busy = false
+                    self.status = "Photo failed"
+                    self.speaker.sayEnglish("The photo failed. Try again.")
+                    self.log.write("read", self.lang, aimMs: aimMs, outcome: "photo_error")
+                    return
+                }
+                let lang = self.lang
+                self.work.async { [reader = self.reader] in
+                    let r = reader.readChecked(cg, lang: lang)
+                    let total = Int(Date().timeIntervalSince(t0) * 1000)
+                    DispatchQueue.main.async { self.finish(r, aimMs: aimMs, captureMs: captureMs, totalMs: total) }
+                }
+            }
+        }
+    }
+
+    private func finish(_ r: Reader.Checked, aimMs: Int, captureMs: Int, totalMs: Int) {
+        busy = false
+        let outcome: String
+        if r.text.isEmpty { outcome = "nothing" }
+        else if r.safe { outcome = "read" }
+        else if r.confidence < Reader.minConfidence { outcome = "not_sure" }
+        else { outcome = "not_sure_disagree" }
+        log.write("read", lang, aimMs: aimMs, captureMs: captureMs, ocrMs: r.ms, totalMs: totalMs, chars: r.text.count,
+                  confidence: r.confidence, outcome: outcome, confidence2: r.confidence2, agree: r.agree)
+        info = "Aim \(aimMs) ms · photo \(captureMs) ms · read \(r.ms) ms · confidence \(r.confidence)% / \(r.confidence2)%" + (r.agree ? " · reads match" : "")
+        switch outcome {
+        case "nothing":
+            status = lang.nothingFound; result = ""; say(lang.nothingFound)
+        case "read":
+            lastText = r.text; status = lang.nameInOwnScript; result = r.text; say(r.text)
+        default:
+            // Safety rule: never read out a guess. Show it to a sighted helper, but say "not sure".
+            status = lang.notSure; result = r.text; say(lang.notSure)
+        }
+    }
+
+    func repeatLast() {
+        if let t = lastText { say(t) } else { say(lang.ready) }
+    }
+
+    func nextLanguage() {
+        lang = lang.next
+        Lang.saved = lang
+        status = lang.nameInOwnScript
+        result = ""
+        lastText = nil
+        work.async { [reader, lang] in reader.preload(lang) }
+        say(lang.nameInOwnScript + ". " + lang.ready)
+    }
+}

@@ -8,3 +8,5 @@ local.properties
 captures/
 bench/out/
 motion/out/
+ios/Kan.xcodeproj/
+ios/build/

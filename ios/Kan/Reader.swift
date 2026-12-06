@@ -1,0 +1,147 @@
+import Foundation
+import UIKit
+import libtesseract
+
+/// Offline text reading with Tesseract (fast models for Sinhala, Tamil and English), the same engine,
+/// models and safety rule as the Android app.
+final class Reader {
+
+    struct Result { let text: String; let confidence: Int; let ms: Int }
+
+    /// A checked reading: two looks at the same photo. `safe` means Kan may say it aloud.
+    struct Checked {
+        let text: String
+        let confidence: Int
+        let confidence2: Int
+        let agree: Bool
+        let ms: Int
+        var safe: Bool { !text.isEmpty && agree && confidence >= Reader.minConfidence }
+    }
+
+    /// Below this confidence on the first read, Kan says "not sure" instead of reading.
+    static let minConfidence = 80
+
+    private var engines: [Lang: OpaquePointer] = [:]
+    private let lock = NSLock()
+    private let dataPath: String
+
+    init(bundle: Bundle = .main) {
+        // The tessdata folder is copied into the app as a folder resource.
+        dataPath = (bundle.resourcePath ?? "") + "/tessdata"
+    }
+
+    deinit {
+        for api in engines.values { TessBaseAPIEnd(api); TessBaseAPIDelete(api) }
+    }
+
+    private func engine(_ lang: Lang) -> OpaquePointer? {
+        if let e = engines[lang] { return e }
+        guard let api = TessBaseAPICreate() else { return nil }
+        // Tesseract accepts either the tessdata folder or its parent, depending on the build. Try both.
+        var ok = TessBaseAPIInit2(api, dataPath, lang.tess, OEM_LSTM_ONLY) == 0
+        if !ok { ok = TessBaseAPIInit2(api, (dataPath as NSString).deletingLastPathComponent, lang.tess, OEM_LSTM_ONLY) == 0 }
+        guard ok else { TessBaseAPIDelete(api); return nil }
+        TessBaseAPISetPageSegMode(api, PSM_AUTO)
+        engines[lang] = api
+        return api
+    }
+
+    /// Warm up a model so the first real read is not slow.
+    func preload(_ lang: Lang) { lock.lock(); _ = engine(lang); lock.unlock() }
+
+    func read(_ image: CGImage, lang: Lang) -> Result {
+        lock.lock(); defer { lock.unlock() }
+        let start = Date()
+        guard let api = engine(lang), let rgba = Reader.rgba(image) else { return Result(text: "", confidence: 0, ms: 0) }
+        rgba.data.withUnsafeBytes { raw in
+            TessBaseAPISetImage(api, raw.bindMemory(to: UInt8.self).baseAddress, Int32(rgba.width), Int32(rgba.height), 4, Int32(rgba.width * 4))
+        }
+        var text = ""
+        if let c = TessBaseAPIGetUTF8Text(api) { text = String(cString: c); TessDeleteText(c) }
+        let conf = Int(TessBaseAPIMeanTextConf(api))
+        TessBaseAPIClear(api)
+        return Result(text: Reader.clean(text), confidence: conf, ms: Int(Date().timeIntervalSince(start) * 1000))
+    }
+
+    /// Read twice: the photo as taken, then the same photo at another size. Tesseract's mistakes change
+    /// with size, so two matching reads with high confidence are much less likely to be wrong.
+    func readChecked(_ image: CGImage, lang: Lang) -> Checked {
+        let first = read(image, lang: lang)
+        if first.text.isEmpty || first.confidence < Reader.minConfidence {
+            return Checked(text: first.text, confidence: first.confidence, confidence2: 0, agree: false, ms: first.ms)
+        }
+        guard let other = Reader.otherSize(image) else {
+            return Checked(text: first.text, confidence: first.confidence, confidence2: 0, agree: false, ms: first.ms)
+        }
+        let second = read(other, lang: lang)
+        return Checked(text: first.text, confidence: first.confidence, confidence2: second.confidence,
+                       agree: Reader.same(first.text, second.text), ms: first.ms + second.ms)
+    }
+
+    // MARK: - Text tidy-up (same rules as Android Reader.clean)
+
+    static func clean(_ raw: String) -> String {
+        let fixed = raw.replacingOccurrences(of: "\u{200C}", with: "")
+            .replacingOccurrences(of: "\u{0D94}\u{0DDF}", with: "\u{0D96}")
+        let edge = CharacterSet(charactersIn: ".,_|'\"`~-")
+        return fixed.components(separatedBy: .newlines)
+            .map { line in
+                line.split(whereSeparator: { $0.isWhitespace })
+                    .filter { tok in tok.unicodeScalars.contains { CharacterSet.alphanumerics.contains($0) } }
+                    .map { tok -> String in
+                        let t = String(tok).trimmingCharacters(in: edge)
+                        return t.isEmpty ? String(tok) : t
+                    }
+                    .joined(separator: " ")
+            }
+            .filter { line in line.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.count >= 2 }
+            .joined(separator: "\n")
+    }
+
+    static func same(_ a: String, _ b: String) -> Bool {
+        func norm(_ s: String) -> String {
+            s.replacingOccurrences(of: "\u{200D}", with: "").split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        }
+        return norm(a) == norm(b)
+    }
+
+    // MARK: - Images
+
+    /// Rotate upright and shrink very large photos, which slow Tesseract without helping it.
+    static func prepare(_ image: UIImage, maxSide: CGFloat = 2000) -> CGImage? {
+        let size = image.size
+        let scale = min(1, maxSide / max(size.width, size.height))
+        let target = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        return UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: target))   // draw() applies the photo's orientation
+        }.cgImage
+    }
+
+    /// Small crops get bigger, big photos get smaller, so the second read sees a different picture.
+    static func otherSize(_ image: CGImage) -> CGImage? {
+        let f: CGFloat = max(image.width, image.height) <= 1400 ? 1.5 : 0.67
+        let w = Int(CGFloat(image.width) * f), h = Int(CGFloat(image.height) * f)
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage()
+    }
+
+    private static func rgba(_ image: CGImage) -> (data: Data, width: Int, height: Int)? {
+        let w = image.width, h = image.height
+        var data = Data(count: w * h * 4)
+        let ok = data.withUnsafeMutableBytes { raw -> Bool in
+            guard let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            ctx.setFillColor(UIColor.white.cgColor)
+            ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        return ok ? (data, w, h) : nil
+    }
+}

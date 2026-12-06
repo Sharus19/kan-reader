@@ -1,0 +1,39 @@
+name: iOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ios/**", "bench/testset/**", "app/src/main/assets/tessdata/**", ".github/workflows/ios.yml"]
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools
+        run: |
+          brew install xcodegen
+          xcodebuild -version
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build for iPhone (unsigned, checks device code compiles)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Kan.xcodeproj -scheme Kan -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+      - name: Run reading test on the simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "Simulator $UDID"
+          xcodebuild -project Kan.xcodeproj -scheme Kan -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO test 2>&1 | tee test.log | grep -E "KANBENCH|error:|Test Suite|passed|failed" | tail -n 80
+      - name: Report
+        if: always()
+        working-directory: ios
+        run: |
+          grep -o 'KANBENCH|.*' test.log | sed 's/^KANBENCH|//' >> "$GITHUB_STEP_SUMMARY" || true
