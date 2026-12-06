@@ -1,0 +1,41 @@
+name: Motion prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["motion/**", ".github/workflows/motion.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install opencv-python-headless numpy
+      - name: Run
+        run: python motion/ttc.py
+      - name: Summary
+        if: always()
+        run: cat motion/out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Publish results
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: motion-${{ github.run_number }}
+          name: Motion prototype ${{ github.run_number }}
+          prerelease: true
+          body_path: motion/out/summary.md
+          files: |
+            motion/out/*.mp4
+            motion/out/*.csv
+            motion/out/summary.md
