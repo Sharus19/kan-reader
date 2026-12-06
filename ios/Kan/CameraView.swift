@@ -18,9 +18,32 @@ struct CameraView: UIViewRepresentable {
 
     final class Coordinator {
         var parent: CameraView
-        var downStart: Date?
+        var holdTimer: Timer?
+        var switched = false
         init(_ p: CameraView) { parent = p }
+
+        /// Switch language while the button is still held, with a tap felt in the hand, so people
+        /// know when to let go. Repeated "began" events (key repeat) do not restart the hold.
+        func down() {
+            guard holdTimer == nil, !switched else { return }
+            holdTimer = Timer.scheduledTimer(withTimeInterval: CameraView.holdSeconds, repeats: false) { [weak self] _ in
+                guard let self else { return }
+                self.holdTimer = nil
+                self.switched = true
+                UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                self.parent.onHoldRepeat()
+            }
+        }
+
+        func up(cancelled: Bool) {
+            holdTimer?.invalidate(); holdTimer = nil
+            if !switched && !cancelled { parent.onRepeat() }
+            switched = false
+        }
     }
+
+    /// How long to hold volume down to switch language. Same as Android.
+    static let holdSeconds = 0.7
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -33,12 +56,9 @@ struct CameraView: UIViewRepresentable {
         // Primary: volume down, Action button, Camera Control. Secondary: volume up.
         let interaction = AVCaptureEventInteraction(primary: { event in
             switch event.phase {
-            case .began: c.downStart = Date()
-            case .ended:
-                let held = c.downStart.map { Date().timeIntervalSince($0) } ?? 0
-                c.downStart = nil
-                if held >= 0.9 { c.parent.onHoldRepeat() } else { c.parent.onRepeat() }
-            case .cancelled: c.downStart = nil
+            case .began: c.down()
+            case .ended: c.up(cancelled: false)
+            case .cancelled: c.up(cancelled: true)
             @unknown default: break
             }
         }, secondary: { event in

@@ -63,6 +63,9 @@ class MainActivity : AppCompatActivity() {
     private var langSwitched = false
     private val switchLanguage = Runnable {
         langSwitched = true
+        // A tap felt in the hand, so people know they can let go.
+        window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS,
+            android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
         nextLanguage()
     }
 
@@ -170,7 +173,7 @@ class MainActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_VOLUME_DOWN -> {
                 if (event.repeatCount == 0) {
                     langSwitched = false
-                    main.postDelayed(switchLanguage, 900)
+                    main.postDelayed(switchLanguage, 700)
                 }
                 return true
             }
