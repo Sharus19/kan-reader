@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @StateObject private var kan = KanModel()
@@ -32,13 +33,23 @@ struct ContentView: View {
             Text(kan.info).font(.footnote).foregroundStyle(.gray).frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: 12) {
-                Button { kan.read() } label: {
-                    Text("Read").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 56)
-                }
-                .buttonStyle(.borderedProminent).tint(amber).foregroundStyle(ink)
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.8).onEnded { _ in kan.playIntro() })
-                .accessibilityHint("Aims with beeps, then reads the text aloud. The volume up button does the same. Press and hold for instructions.")
-                .accessibilityAction(named: "Instructions") { kan.playIntro() }
+                // Not a Button: a Button also fires its tap when a long press is released, which started a
+                // reading and cut the practice off. Tap and long press here are exclusive.
+                Text("Read").font(.title3.bold()).foregroundStyle(ink)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(Capsule().fill(amber))
+                    .contentShape(Capsule())
+                    .onTapGesture { kan.read() }
+                    .onLongPressGesture(minimumDuration: 0.8) {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        kan.playIntro()
+                    }
+                    .accessibilityElement()
+                    .accessibilityLabel("Read")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Aims with beeps, then reads the text aloud. The volume up button does the same. Press and hold for the practice.")
+                    .accessibilityAction { kan.read() }
+                    .accessibilityAction(named: "Practice") { kan.playIntro() }
 
                 Button { kan.repeatLast() } label: {
                     Label(kan.lang.repeatLabel, systemImage: "arrow.counterclockwise")

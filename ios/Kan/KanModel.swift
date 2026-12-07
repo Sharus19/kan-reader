@@ -22,19 +22,23 @@ final class KanModel: ObservableObject {
         status = lang.nameInOwnScript
         work.async { [reader, lang] in reader.preload(lang) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            if UserDefaults.standard.bool(forKey: "kan.introDone") { self.say(self.lang.ready) }
+            // The key carries a version: when the practice changes, everyone gets it once more, even
+            // people updating from an older build (who never heard the new one).
+            if UserDefaults.standard.bool(forKey: KanModel.introKey) { self.say(self.lang.ready) }
             else { self.firstRun() }
         }
     }
 
     // MARK: - Onboarding
 
+    static let introKey = "kan.introDone.v2"
+
     /// Practice step waiting for the user: 1 = press volume up, 2 = press volume down, 0 = none.
     private var step = 0
 
     /// First launch: say how to change language in all three languages, then start the practice.
     private func firstRun() {
-        UserDefaults.standard.set(true, forKey: "kan.introDone")
+        UserDefaults.standard.set(true, forKey: KanModel.introKey)
         speaker.stop()
         for l in Lang.allCases { speaker.say(l.languageHint, l, interrupt: false) }
         startPractice(interrupt: false)

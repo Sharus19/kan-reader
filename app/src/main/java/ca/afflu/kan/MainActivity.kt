@@ -118,17 +118,20 @@ class MainActivity : AppCompatActivity() {
         if (announced || !readerReady || !speaker.ready) return
         announced = true
         val prefs = getSharedPreferences("kan", MODE_PRIVATE)
-        if (prefs.getBoolean("introDone", false)) {
+        if (prefs.getBoolean(INTRO_KEY, false)) {
             status(lang.ready)
             say(lang.ready)
         } else {
             // First launch: say how to change language in all three languages, then the walkthrough.
-            prefs.edit().putBoolean("introDone", true).apply()
+            prefs.edit().putBoolean(INTRO_KEY, true).apply()
             speaker.stop()
             Lang.entries.forEach { speaker.say(it.languageHint, it, interrupt = false) }
             startPractice(interrupt = false)
         }
     }
+
+    /** Carries a version: when the practice changes, everyone gets it once more, even after an update. */
+    private val INTRO_KEY = "introDone.v2"
 
     /** Practice step waiting for the user: 1 = press volume up, 2 = press volume down, 0 = none. */
     private var step = 0
