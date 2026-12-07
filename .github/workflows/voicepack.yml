@@ -25,7 +25,8 @@ jobs:
           curl -fsSL "https://api.github.com/repos/k2-fsa/sherpa-onnx/releases?per_page=100" > all.json
           tag=$(jq -r '[.[] | select(.tag_name | test("^v1\\.[0-9]+\\.[0-9]+$"))][0].tag_name' all.json)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "using $tag"
-          jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .assets[].name' all.json | grep -Ei 'aar|ios' | tee assets.txt
+          jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .assets[].name' all.json > assets.txt
+          grep -Ei '\\.aar$|ios|xcframework|apple|macos' assets.txt
           ver=${tag#v}
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
       - run: pip install onnx huggingface_hub soundfile "sherpa-onnx==${{ steps.sherpa.outputs.ver }}"
@@ -38,7 +39,7 @@ jobs:
         run: |
           tag=${{ steps.sherpa.outputs.tag }}; ver=${{ steps.sherpa.outputs.ver }}
           aar=$(grep -E "^sherpa-onnx-${ver}\.aar$" assets.txt || grep -E '\.aar$' assets.txt | grep -v static | head -1)
-          ios=$(grep -E "^sherpa-onnx-v?${ver}-ios\.tar\.bz2$" assets.txt || grep -E 'ios.*\.tar\.bz2$' assets.txt | grep -v -i 'no-tts\|asr' | head -1)
+          ios=$(grep -E '(^|-)ios[.-].*tar\.bz2$|xcframework' assets.txt | grep -vi 'no-tts' | head -1)
           echo "aar=$aar ios=$ios"
           curl -fsSL -o sherpa-onnx.aar "https://github.com/k2-fsa/sherpa-onnx/releases/download/$tag/$aar"
           curl -fsSL -o sherpa-onnx-ios.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/$tag/$ios"
