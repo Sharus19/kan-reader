@@ -86,7 +86,7 @@ Kan reads money and medicine, so a wrong answer can cost someone money or harm t
 
 - [Tesseract](https://github.com/tesseract-ocr/tesseract) (Apache-2.0) reads Sinhala and Tamil; English uses the phone's own reader (Apple Vision, Google ML Kit).
 - [Dilu](https://huggingface.co/chaturadilan/dilu-tts) (MIT), an open Sinhala voice by Dilexus, speaks Sinhala on phones that have no Sinhala voice of their own.
-- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) runs that voice offline, with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) data for pronunciation.
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) runs that voice offline, with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0) for pronunciation.
 
 ## License
 
