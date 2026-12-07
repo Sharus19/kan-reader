@@ -74,6 +74,13 @@ final class ReaderTests: XCTestCase {
         XCTAssertGreaterThan(rows.filter { $0.1.safe && $0.2 }.count, 40, "Reading looks broken")
     }
 
+    func testBundledSinhalaVoiceSpeaks() {
+        let start = Date()
+        let seconds = Speaker().synthesizeSinhalaForTest("විශ්වාස නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න.")
+        print(String(format: "KANBENCH|Sinhala voice (Dilu): %.1f s of speech in %.0f ms", seconds, Date().timeIntervalSince(start) * 1000))
+        XCTAssertGreaterThan(seconds, 1.0, "The bundled Sinhala voice produced no speech")
+    }
+
     /// Real phone photos (bench/real): what Kan would say, and which key phrases it got.
     private func realPhotos(_ reader: Reader) -> [String] {
         let dir = (Bundle(for: ReaderTests.self).resourcePath ?? "") + "/real"

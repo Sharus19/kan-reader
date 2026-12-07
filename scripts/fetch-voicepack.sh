@@ -21,8 +21,13 @@ else
   mkdir -p ios/Voices ios/Vendor
   tar xjf "$tmp/dilu.tar.bz2" -C ios/Voices
   get sherpa-onnx-ios.tar.bz2 "$tmp/ios.tar.bz2"
-  tar xjf "$tmp/ios.tar.bz2" -C ios/Vendor
+  tar xjf "$tmp/ios.tar.bz2" -C "$tmp"
+  # Fixed names, whatever the onnxruntime version folder is called.
+  mv "$(find "$tmp/build-ios" -maxdepth 1 -name 'sherpa-onnx.xcframework')" ios/Vendor/sherpa-onnx.xcframework
+  mv "$(find "$tmp/build-ios" -name 'onnxruntime.xcframework' -type d | head -1)" ios/Vendor/onnxruntime.xcframework
   get SherpaOnnx.swift ios/Vendor/SherpaOnnx.swift
-  get SherpaOnnx-Bridging-Header.h ios/Vendor/SherpaOnnx-Bridging-Header.h
+  # The xcframework ships a SherpaOnnxC module: import it instead of using a bridging header.
+  sed -i.bak 's/^#if SWIFT_PACKAGE$/#if canImport(SherpaOnnxC)/' ios/Vendor/SherpaOnnx.swift && rm ios/Vendor/SherpaOnnx.swift.bak
+  ls ios/Vendor
 fi
 echo "fetched for $target"

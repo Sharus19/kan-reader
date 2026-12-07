@@ -12,6 +12,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch the Sinhala voice and speech engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fetch-voicepack.sh ios
       - name: Use the newest Xcode (App Store needs Xcode 26 or later)
         run: |
           ls -d /Applications/Xcode*.app
@@ -56,6 +60,10 @@ jobs:
       HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' }}
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch the Sinhala voice and speech engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fetch-voicepack.sh ios
       - name: Use the newest Xcode (App Store needs Xcode 26 or later)
         run: |
           ls -d /Applications/Xcode*.app

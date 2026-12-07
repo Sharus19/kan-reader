@@ -24,8 +24,17 @@ targets:
       - path: ../app/src/main/assets/tessdata
         type: folder
         buildPhase: resources
+      # Fetched at build time by scripts/fetch-voicepack.sh: the Dilu Sinhala voice and sherpa-onnx.
+      - path: Voices
+        type: folder
+        buildPhase: resources
+      - path: Vendor/SherpaOnnx.swift
     dependencies:
       - package: libtesseract
+      - framework: Vendor/sherpa-onnx.xcframework
+        embed: false
+      - framework: Vendor/onnxruntime.xcframework
+        embed: false
       - sdk: libc++.tbd
       - sdk: libz.tbd
     info:
