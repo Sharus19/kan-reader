@@ -68,6 +68,7 @@ final class KanModel: ObservableObject {
         aimer.guide { [weak self] aimMs in
             guard let self else { return }
             self.say(self.lang.reading)
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()   // photo taken
             let shot = Date()
             self.camera.takePhoto { image in
                 let captureMs = Int(Date().timeIntervalSince(shot) * 1000)
@@ -98,6 +99,9 @@ final class KanModel: ObservableObject {
         log.write("read", lang, aimMs: aimMs, captureMs: captureMs, ocrMs: r.ms, totalMs: totalMs, chars: r.text.count,
                   confidence: r.confidence, outcome: outcome, confidence2: r.confidence2, agree: r.agree)
         info = "Aim \(aimMs) ms · photo \(captureMs) ms · read \(r.ms) ms · confidence \(r.confidence)% / \(r.confidence2)%" + (r.agree ? " · reads match" : "")
+        // Felt as well as heard: a double tap when Kan reads, a buzz when it holds back.
+        let feel = UINotificationFeedbackGenerator()
+        feel.notificationOccurred(outcome == "read" ? .success : outcome == "nothing" ? .error : .warning)
         switch outcome {
         case "nothing":
             lastText = lang.nothingFound; status = lang.nothingFound; result = ""; say(lang.nothingFound)

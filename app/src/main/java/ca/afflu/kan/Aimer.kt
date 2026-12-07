@@ -1,10 +1,17 @@
 package ca.afflu.kan
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import kotlin.math.abs
@@ -19,7 +26,27 @@ import kotlin.math.abs
  * Phase 0 measures whether this simple rule is good enough, or whether we need a small
  * text-finding model to say "move left" or "move closer".
  */
-class Aimer : ImageAnalysis.Analyzer {
+class Aimer(ctx: Context, private val feel: View) : ImageAnalysis.Analyzer, SensorEventListener {
+
+    // Gyroscope: the phone must be held still. Sharpness alone can look steady while the phone
+    // sweeps smoothly across a counter, which gave blurred photos.
+    private val sensors = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val gyro: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+    private val spins = ArrayDeque<Double>()
+
+    override fun onSensorChanged(e: SensorEvent) {
+        val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
+        synchronized(spins) {
+            spins.addLast(Math.sqrt((x * x + y * y + z * z).toDouble()))
+            while (spins.size > 20) spins.removeFirst()
+        }
+    }
+
+    override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+
+    private val still: Boolean
+        get() = gyro == null || synchronized(spins) { spins.size >= 6 && spins.takeLast(6).all { it < 0.35 } }
+
 
     @Volatile var sharpness = 0.0
         private set
@@ -73,9 +100,11 @@ class Aimer : ImageAnalysis.Analyzer {
      * Beep while aiming, then call [onReady] with how long aiming took.
      * Gives up waiting after [maxMs] and takes the photo anyway.
      */
-    fun guide(maxMs: Long = 3000, onReady: (aimMs: Long) -> Unit) {
+    fun guide(maxMs: Long = 4000, onReady: (aimMs: Long) -> Unit) {
         if (tone == null) tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 70) }.getOrNull()
         guiding = true
+        synchronized(spins) { spins.clear() }
+        gyro?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         val start = SystemClock.elapsedRealtime()
         var best = 0.0
         synchronized(recent) { recent.clear() }
@@ -90,8 +119,10 @@ class Aimer : ImageAnalysis.Analyzer {
                 val steady = window.size >= 4 &&
                     (window.maxOrNull()!! - window.minOrNull()!!) < 0.15 * maxOf(1.0, window.average())
                 val sharpEnough = best > 0 && s >= 0.8 * best
-                if ((steady && sharpEnough && now - start > 700) || now - start > maxMs) {
+                if ((steady && still && sharpEnough && now - start > 700) || now - start > maxMs) {
                     guiding = false
+                    sensors.unregisterListener(this@Aimer)
+                    feel.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)   // photo taken
                     tone?.startTone(ToneGenerator.TONE_PROP_ACK, 120)
                     onReady(now - start)
                     return
@@ -99,6 +130,7 @@ class Aimer : ImageAnalysis.Analyzer {
                 // Faster beeps as the picture sharpens: 600 ms apart when blurry, 120 ms when sharp.
                 val ratio = if (best > 0) (s / best).coerceIn(0.0, 1.0) else 0.0
                 tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 40)
+                feel.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)   // felt as well as heard
                 main.postDelayed(this, (600 - 480 * ratio).toLong())
             }
         }
@@ -107,6 +139,7 @@ class Aimer : ImageAnalysis.Analyzer {
 
     fun cancel() {
         guiding = false
+        sensors.unregisterListener(this)
         main.removeCallbacksAndMessages(null)
     }
 

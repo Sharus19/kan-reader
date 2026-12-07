@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
@@ -52,7 +53,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var reader: Reader
     private lateinit var speaker: Speaker
     private lateinit var log: PhaseLog
-    private val aimer = Aimer()
+    private val aimer by lazy { Aimer(this, window.decorView) }
 
     private var lang = Lang.ENGLISH
     private var busy = false
@@ -251,6 +252,10 @@ class MainActivity : AppCompatActivity() {
         info("Aim ${aimMs} ms · photo ${captureMs} ms · read ${r.ms} ms · confidence ${r.confidence}% / ${r.confidence2}%" +
             if (r.agree) " · reads match" else "")
 
+        // Felt as well as heard: a short confirm when Kan reads, a longer buzz when it holds back.
+        window.decorView.performHapticFeedback(
+            if (outcome == "read") HapticFeedbackConstants.VIRTUAL_KEY else HapticFeedbackConstants.LONG_PRESS,
+            HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
         when (outcome) {
             "nothing" -> { lastText = lang.nothingFound; status(lang.nothingFound); resultView.text = ""; say(lang.nothingFound) }
             "not_sure", "not_sure_disagree" -> {

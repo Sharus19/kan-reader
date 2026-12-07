@@ -69,8 +69,11 @@ class Reader(ctx: Context) {
             return Checked(first.text, first.confidence, 0, false, first.ms)
         }
         val second = read(otherSize(bitmap), lang)
-        val agree = same(first.text, second.text)
-        return Checked(first.text, first.confidence, second.confidence, agree, first.ms + second.ms)
+        // Keep only the lines both reads saw the same way. One stray mark no longer throws the whole
+        // label away, and every line we speak was still read identically twice.
+        val kept = agreedLines(first.text, second.text)
+        // When nothing agrees, keep the first read (for the log) and mark it unsafe: Kan says "not sure".
+        return Checked(kept.ifEmpty { first.text }, first.confidence, second.confidence, kept.isNotEmpty(), first.ms + second.ms)
     }
 
     /** Warm up a model in the background so the first real read is not slow. */
@@ -109,6 +112,23 @@ class Reader(ctx: Context) {
             .joinToString("\n")
 
         /** Two readings match if they are the same text, ignoring spacing and zero-width joiners. */
+        /**
+         * Lines of [a] that also appear in [b] (after tidying spaces), in order. Returns "" unless the kept
+         * lines hold at least 40% of the letters and digits in [a], so a few lucky fragments of a blurry
+         * photo are never spoken.
+         */
+        fun agreedLines(a: String, b: String): String {
+            fun norm(s: String) = s.replace("\u200D", "").split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+            fun count(s: String) = s.count { it.isLetterOrDigit() || Character.getType(it) == Character.NON_SPACING_MARK.toInt() || Character.getType(it) == Character.COMBINING_SPACING_MARK.toInt() }
+            val other = b.lines().map(::norm).toHashSet()
+            val lines = a.lines().map(::norm).filter { it.isNotEmpty() }
+            val kept = lines.filter { it in other && count(it) >= 3 }
+            val total = count(lines.joinToString(""))
+            val keptCount = count(kept.joinToString(""))
+            if (keptCount < 4 || total == 0 || keptCount.toDouble() / total < 0.4) return ""
+            return kept.joinToString("\n")
+        }
+
         fun same(a: String, b: String): Boolean {
             fun norm(s: String) = s.replace("\u200D", "").split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
             return norm(a) == norm(b)

@@ -74,8 +74,28 @@ final class Reader {
             return Checked(text: first.text, confidence: first.confidence, confidence2: 0, agree: false, ms: first.ms)
         }
         let second = read(other, lang: lang)
-        return Checked(text: first.text, confidence: first.confidence, confidence2: second.confidence,
-                       agree: Reader.same(first.text, second.text), ms: first.ms + second.ms)
+        // Keep only the lines both reads saw the same way. One stray mark no longer throws the whole
+        // label away, and every line we speak was still read identically twice.
+        let kept = Reader.agreedLines(first.text, second.text)
+        // When nothing agrees, keep the first read (for the log) and mark it unsafe: Kan says "not sure".
+        return Checked(text: kept.isEmpty ? first.text : kept, confidence: first.confidence, confidence2: second.confidence,
+                       agree: !kept.isEmpty, ms: first.ms + second.ms)
+    }
+
+    /// Lines of `a` that also appear in `b` (after tidying spaces), in order. Returns "" unless the kept
+    /// lines hold at least 40% of the letters and digits in `a`, so a few lucky fragments of a blurry
+    /// photo are never spoken.
+    static func agreedLines(_ a: String, _ b: String) -> String {
+        func norm(_ s: String) -> String {
+            s.replacingOccurrences(of: "\u{200D}", with: "").split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        }
+        func count(_ s: String) -> Int { s.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.count }
+        let other = Set(b.components(separatedBy: .newlines).map(norm))
+        let lines = a.components(separatedBy: .newlines).map(norm).filter { !$0.isEmpty }
+        let kept = lines.filter { other.contains($0) && count($0) >= 3 }
+        let total = count(lines.joined()), keptCount = count(kept.joined())
+        guard keptCount >= 4, total > 0, Double(keptCount) / Double(total) >= 0.4 else { return "" }
+        return kept.joined(separator: "\n")
     }
 
     // MARK: - Text tidy-up (same rules as Android Reader.clean)
