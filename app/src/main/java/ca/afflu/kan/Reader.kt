@@ -3,6 +3,10 @@ package ca.afflu.kan
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
 
@@ -46,8 +50,26 @@ class Reader(ctx: Context) {
         api
     }
 
+    /**
+     * English uses Google's ML Kit reader: offline, free, and much better than Tesseract on photos of
+     * bottles and boxes. It has no Sinhala or Tamil, so those stay on Tesseract.
+     * Confidence is the mean of ML Kit's per-line confidence, 0 to 100. Call off the main thread.
+     */
+    private val latin by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+
+    private fun mlkit(bitmap: Bitmap): Result {
+        val start = System.nanoTime()
+        val text = runCatching { Tasks.await(latin.process(InputImage.fromBitmap(bitmap, 0))) }.getOrNull()
+            ?: return Result("", 0, 0)
+        val lines = text.textBlocks.flatMap { it.lines }.sortedBy { it.boundingBox?.top ?: 0 }
+        val conf = if (lines.isEmpty()) 0 else (lines.map { it.confidence.toDouble() }.average() * 100).toInt()
+        val ms = (System.nanoTime() - start) / 1_000_000
+        return Result(clean(lines.joinToString("\n") { it.text }), conf, ms)
+    }
+
     @Synchronized
     fun read(bitmap: Bitmap, lang: Lang): Result {
+        if (lang == Lang.ENGLISH) return mlkit(bitmap)
         val start = System.nanoTime()
         val api = engine(lang)
         // Black and white, not colour: Tesseract's own colour handling loses light text on strong colours

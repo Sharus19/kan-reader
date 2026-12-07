@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["ios/**", "bench/testset/**", "app/src/main/assets/tessdata/**", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "bench/testset/**", "bench/real/**", "app/src/main/assets/tessdata/**", ".github/workflows/ios.yml"]
 
 jobs:
   build-and-test:

@@ -3,7 +3,7 @@ name: OCR benchmark (Tesseract vs Qwen3.5)
 on:
   push:
     branches: [main]
-    paths: ["bench/**", ".github/workflows/bench.yml"]
+    paths: ["bench/compare.py", "bench/testset/**", ".github/workflows/bench.yml"]
   workflow_dispatch:
     inputs:
       readers:

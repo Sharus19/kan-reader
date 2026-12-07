@@ -90,6 +90,7 @@ class ReaderOnDeviceTest {
             val ms = (System.nanoTime() - t0) / 1_000_000
             Row(it, r.text, r.confidence, r.confidence2, r.agree, r.safe, norm(r.text) == norm(it.truth), ms)
         }
+        val real = realPhotos(reader)
         reader.close()
 
         val md = StringBuilder()
@@ -109,11 +110,28 @@ class ReaderOnDeviceTest {
             md.append("Wrongly spoken:\n\n")
             wrong.forEach { md.append("- ${it.item.name}: expected `${it.item.truth}`, said `${it.text.replace("\n", " ")}` (${it.conf}% / ${it.conf2}%)\n") }
         }
+        md.append(real)
         val report = md.toString()
         File(app.filesDir, "kan-device-report.md").writeText(report)
         report.lines().forEach { Log.i("KANBENCH", it) }
 
         // The safety rule must hold: never read a blank picture aloud.
         assertTrue("A blank picture was read aloud", rows.none { it.item.level == "blank" && it.spoken })
+    }
+
+    /** Real phone photos (bench/real): what Kan would say, and which key phrases it got. */
+    private fun realPhotos(reader: Reader): String {
+        val truth = runCatching { JSONArray(testAssets.open("real/truth.json").bufferedReader().readText()) }.getOrNull() ?: return "\nReal photos: missing\n"
+        val md = StringBuilder("\n## Real photos\n\n")
+        for (i in 0 until truth.length()) {
+            val o = truth.getJSONObject(i)
+            val bmp = testAssets.open("real/" + o.getString("file")).use { BitmapFactory.decodeStream(it) } ?: continue
+            val c = reader.readChecked(bmp, langOf(o.getString("lang")))
+            val keys = o.getJSONArray("key").let { a -> (0 until a.length()).map { a.getString(it) } }
+            val hit = keys.count { c.safe && norm(c.text).contains(norm(it), ignoreCase = true) }
+            val said = if (c.safe) c.text.replace("\n", " / ") else "(not sure)"
+            md.append("- ${o.getString("file")}: $hit/${keys.size} key phrases. Said: `$said` (${c.confidence}% / ${c.confidence2}%)\n")
+        }
+        return md.toString()
     }
 }

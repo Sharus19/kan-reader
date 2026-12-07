@@ -52,6 +52,9 @@ targets:
       - path: ../bench/testset
         type: folder
         buildPhase: resources
+      - path: ../bench/real
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: Kan
     settings:

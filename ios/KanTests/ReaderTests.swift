@@ -67,9 +67,29 @@ final class ReaderTests: XCTestCase {
         md.append("")
         md.append("**Total:** \(rows.filter { $0.1.safe && $0.2 }.count) read correctly, \(wrong.count) read wrongly, \(rows.filter { !$0.1.safe }.count) held back, out of \(rows.count).")
         for w in wrong { md.append("- \(w.0.name): expected `\(w.0.truth)`, said `\(w.1.text)` (\(w.1.confidence)% / \(w.1.confidence2)%)") }
+        md.append(contentsOf: realPhotos(reader))
         for line in md { print("KANBENCH|" + line) }
 
         XCTAssertTrue(rows.filter { $0.0.level == "blank" && $0.1.safe }.isEmpty, "A blank picture was read aloud")
         XCTAssertGreaterThan(rows.filter { $0.1.safe && $0.2 }.count, 40, "Reading looks broken")
+    }
+
+    /// Real phone photos (bench/real): what Kan would say, and which key phrases it got.
+    private func realPhotos(_ reader: Reader) -> [String] {
+        let dir = (Bundle(for: ReaderTests.self).resourcePath ?? "") + "/real"
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: dir + "/truth.json")),
+              let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return ["", "Real photos: missing"] }
+        var md = ["", "## Real photos", ""]
+        for r in rows {
+            let file = r["file"] as! String
+            guard let img = UIImage(contentsOfFile: dir + "/" + file)?.cgImage else { continue }
+            let lang: Lang = ["si": .sinhala, "ta": .tamil][r["lang"] as! String] ?? .english
+            let c = reader.readChecked(img, lang: lang)
+            let keys = r["key"] as! [String]
+            let said = c.safe ? c.text.replacingOccurrences(of: "\n", with: " / ") : "(not sure)"
+            let hit = keys.filter { c.safe && norm(c.text).localizedCaseInsensitiveContains(norm($0)) }.count
+            md.append("- \(file): \(hit)/\(keys.count) key phrases. Said: `\(said)` (\(c.confidence)% / \(c.confidence2)%)")
+        }
+        return md
     }
 }

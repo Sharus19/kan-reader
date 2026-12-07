@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import libtesseract
+import Vision
 
 /// Offline text reading with Tesseract (fast models for Sinhala, Tamil and English), the same engine,
 /// models and safety rule as the Android app.
@@ -50,6 +51,7 @@ final class Reader {
     func preload(_ lang: Lang) { lock.lock(); _ = engine(lang); lock.unlock() }
 
     func read(_ image: CGImage, lang: Lang) -> Result {
+        if lang == .english { return vision(image) }
         lock.lock(); defer { lock.unlock() }
         let start = Date()
         // Black and white, not colour: Tesseract's own colour handling loses light text on strong colours
@@ -62,6 +64,26 @@ final class Reader {
         if let c = TessBaseAPIGetUTF8Text(api) { text = String(cString: c); TessDeleteText(c) }
         let conf = Int(TessBaseAPIMeanTextConf(api))
         TessBaseAPIClear(api)
+        return Result(text: Reader.clean(text), confidence: conf, ms: Int(Date().timeIntervalSince(start) * 1000))
+    }
+
+    /// English uses Apple's own on-device reader (Vision): offline, free, and much better than
+    /// Tesseract on photos of bottles and boxes. It has no Sinhala or Tamil, so those stay on Tesseract.
+    /// Confidence is the mean of Vision's per-line confidence, 0 to 100.
+    private func vision(_ image: CGImage) -> Result {
+        let start = Date()
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = ["en-US"]
+        request.usesLanguageCorrection = true
+        do { try VNImageRequestHandler(cgImage: image, options: [:]).perform([request]) }
+        catch { return Result(text: "", confidence: 0, ms: 0) }
+        // Top to bottom (Vision's y axis points up).
+        let lines = (request.results ?? [])
+            .sorted { $0.boundingBox.minY > $1.boundingBox.minY }
+            .compactMap { $0.topCandidates(1).first }
+        let conf = lines.isEmpty ? 0 : Int(lines.map { Double($0.confidence) }.reduce(0, +) / Double(lines.count) * 100)
+        let text = lines.map(\.string).joined(separator: "\n")
         return Result(text: Reader.clean(text), confidence: conf, ms: Int(Date().timeIntervalSince(start) * 1000))
     }
 

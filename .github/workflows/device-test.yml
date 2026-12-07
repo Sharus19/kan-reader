@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["app/src/**", "bench/testset/**", "bench/photos/**", ".github/workflows/device-test.yml"]
+    paths: ["app/src/**", "bench/testset/**", "bench/photos/**", "bench/real/**", ".github/workflows/device-test.yml"]
 
 jobs:
   emulator:

@@ -68,6 +68,10 @@ dependencies {
     // Tesseract 5 for Android (Apache 2.0): offline text reading
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 
+    // ML Kit text recognition, Latin script, model bundled in the app (works offline, free).
+    // English only: ML Kit has no Sinhala or Tamil, so those stay on Tesseract.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
