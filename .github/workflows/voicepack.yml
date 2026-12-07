@@ -26,7 +26,7 @@ jobs:
           tag=$(jq -r '[.[] | select(.tag_name | test("^v1\\.[0-9]+\\.[0-9]+$"))][0].tag_name' all.json)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "using $tag"
           jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .assets[].name' all.json > assets.txt
-          grep -Ei '\\.aar$|ios|xcframework|apple|macos' assets.txt
+          grep -Ei 'aar$|ios|xcframework|apple|macos' assets.txt || true
           ver=${tag#v}
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
       - run: pip install onnx huggingface_hub soundfile "sherpa-onnx==${{ steps.sherpa.outputs.ver }}"
