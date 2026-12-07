@@ -88,7 +88,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.bench).setOnClickListener { runBench() }
         findViewById<Button>(R.id.share).setOnClickListener { shareLog() }
         findViewById<Button>(R.id.read).setOnClickListener { read() }
-        findViewById<Button>(R.id.read).setOnLongClickListener { showIntro(interrupt = true); true }
+        findViewById<Button>(R.id.read).setOnLongClickListener { startPractice(interrupt = true); true }
         findViewById<Button>(R.id.repeat).setOnClickListener { repeatLast() }
 
         lang = Lang.load(this)
@@ -124,20 +124,25 @@ class MainActivity : AppCompatActivity() {
         } else {
             // First launch: say how to change language in all three languages, then the walkthrough.
             prefs.edit().putBoolean("introDone", true).apply()
-            firstSession = true
             speaker.stop()
             Lang.entries.forEach { speaker.say(it.languageHint, it, interrupt = false) }
-            showIntro(interrupt = false)
+            startPractice(interrupt = false)
         }
     }
 
-    private var firstSession = false
+    /** Practice step waiting for the user: 1 = press volume up, 2 = press volume down, 0 = none. */
+    private var step = 0
 
-    private fun showIntro(interrupt: Boolean) {
-        lastText = lang.intro
-        status(lang.nameInOwnScript)
-        resultView.text = lang.intro
-        if (!speaker.say(lang.intro, lang, interrupt) && lang != Lang.ENGLISH) speaker.sayEnglish(lang.noVoice)
+    private fun startPractice(interrupt: Boolean) {
+        step = 1
+        prompt(interrupt)
+    }
+
+    /** Say the current step, after anything already being spoken. */
+    private fun prompt(interrupt: Boolean = false) {
+        val text = lang.steps[if (step == 0) 2 else step - 1]
+        status(text)
+        if (!speaker.say(text, lang, interrupt) && lang != Lang.ENGLISH) speaker.sayEnglish(lang.noVoice)
     }
 
     private fun startCamera() {
@@ -197,7 +202,6 @@ class MainActivity : AppCompatActivity() {
     // ---------- reading ----------
 
     private fun read() {
-        firstSession = false
         if (busy) return
         val capture = imageCapture
         if (!readerReady || capture == null) {
@@ -273,11 +277,13 @@ class MainActivity : AppCompatActivity() {
                 say(r.text)
             }
         }
+        if (step == 1) { step = 2; prompt() }
     }
 
     private fun repeatLast() {
         val text = lastText
         if (text == null) say(lang.ready) else say(text)
+        if (step == 2) { step = 0; prompt() }
     }
 
     private fun nextLanguage() {
@@ -288,7 +294,7 @@ class MainActivity : AppCompatActivity() {
         if (!speaker.say(lang.nameInOwnScript, lang)) speaker.sayEnglish("${lang.name.lowercase()}. ${lang.noVoice}")
         work.execute { reader.preload(lang) }
         // While someone is still finding their language on first launch, walk them through in each one they pick.
-        if (firstSession) { lastText = lang.intro; resultView.text = lang.intro; speaker.say(lang.intro, lang, interrupt = false) }
+        if (step > 0) prompt()   // during practice, say the current step again in the new language
     }
 
     /** Speak in the current language, or explain in English when the phone has no voice for it. */

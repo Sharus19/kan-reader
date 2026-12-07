@@ -29,25 +29,30 @@ final class KanModel: ObservableObject {
 
     // MARK: - Onboarding
 
-    private var firstSession = false
+    /// Practice step waiting for the user: 1 = press volume up, 2 = press volume down, 0 = none.
+    private var step = 0
 
-    /// First launch: say how to change language in all three languages, then the walkthrough.
+    /// First launch: say how to change language in all three languages, then start the practice.
     private func firstRun() {
-        firstSession = true
         UserDefaults.standard.set(true, forKey: "kan.introDone")
         speaker.stop()
         for l in Lang.allCases { speaker.say(l.languageHint, l, interrupt: false) }
-        showIntro(interrupt: false)
+        startPractice(interrupt: false)
     }
 
-    /// The spoken walkthrough. Long press on Read plays it again.
-    func playIntro() { showIntro(interrupt: true) }
+    /// Long press on Read (or the VoiceOver action) starts the practice again.
+    func playIntro() { startPractice(interrupt: true) }
 
-    private func showIntro(interrupt: Bool) {
-        lastText = lang.intro
-        status = lang.nameInOwnScript
-        result = lang.intro
-        if !speaker.say(lang.intro, lang, interrupt: interrupt), !lang.noVoice.isEmpty { speaker.sayEnglish(lang.noVoice) }
+    private func startPractice(interrupt: Bool) {
+        step = 1
+        prompt(interrupt: interrupt)
+    }
+
+    /// Say the current step, after anything already being spoken.
+    private func prompt(interrupt: Bool = false) {
+        let text = lang.step(step == 0 ? 3 : step)
+        status = text
+        if !speaker.say(text, lang, interrupt: interrupt), !lang.noVoice.isEmpty { speaker.sayEnglish(lang.noVoice) }
     }
 
     func say(_ text: String) {
@@ -60,7 +65,6 @@ final class KanModel: ObservableObject {
 
     func read() {
         guard !busy else { return }
-        firstSession = false
         busy = true
         speaker.stop()
         status = lang.reading
@@ -112,10 +116,12 @@ final class KanModel: ObservableObject {
             // try to read it from the screen. The guess stays in the test log only.
             lastText = lang.notSure; status = lang.notSure; result = ""; say(lang.notSure)
         }
+        if step == 1 { step = 2; prompt() }
     }
 
     func repeatLast() {
         if let t = lastText { say(t) } else { say(lang.ready) }
+        if step == 2 { step = 0; prompt() }
     }
 
     func nextLanguage() {
@@ -127,6 +133,6 @@ final class KanModel: ObservableObject {
         work.async { [reader, lang] in reader.preload(lang) }
         say(lang.nameInOwnScript + ". " + lang.ready)
         // While someone is still finding their language on first launch, walk them through in each one they pick.
-        if firstSession { result = lang.intro; lastText = lang.intro; speaker.say(lang.intro, lang, interrupt: false) }
+        if step > 0 { prompt() }   // during practice, say the current step again in the new language
     }
 }
