@@ -1,4 +1,4 @@
-"""Sinhala voice samples: Dilu (Piper, MIT) vs Meta MMS (CC-BY-NC), on Kan's own sentences.
+"""Sinhala voice samples: Dilu (Piper, MIT) vs eSpeak NG, on Kan's own sentences.
 Writes voice/out/<voice>_<line>.wav and one combined mp3 per voice."""
 import json, pathlib, subprocess, wave
 import numpy as np
@@ -15,20 +15,12 @@ for k, t in lines.items():
     subprocess.run(["piper", "--model", onnx, "--config", cfg, "--output_file", str(OUT / f"dilu_{k}.wav")],
                    input=t, text=True, check=True)
 
-# Meta MMS
-import torch
-from transformers import VitsModel, AutoTokenizer
-tok = AutoTokenizer.from_pretrained("facebook/mms-tts-sin")
-model = VitsModel.from_pretrained("facebook/mms-tts-sin")
+# eSpeak NG: the basic robotic voice many screen readers fall back on (for comparison)
 for k, t in lines.items():
-    with torch.no_grad():
-        wav = model(**tok(t, return_tensors="pt")).waveform[0].numpy()
-    pcm = (np.clip(wav, -1, 1) * 32767).astype(np.int16)
-    with wave.open(str(OUT / f"mms_{k}.wav"), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(model.config.sampling_rate); w.writeframes(pcm.tobytes())
+    subprocess.run(["espeak-ng", "-v", "si", "-s", "150", "-w", str(OUT / f"espeak_{k}.wav"), t], check=True)
 
 # One file per voice, with a short gap between sentences
-for v in ["dilu", "mms"]:
+for v in ["dilu", "espeak"]:
     lst = OUT / f"{v}_list.txt"
     gap = OUT / "gap.wav"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=22050:cl=mono", "-t", "0.8", str(gap)], check=True)
