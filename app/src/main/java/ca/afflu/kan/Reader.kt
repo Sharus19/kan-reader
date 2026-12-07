@@ -50,7 +50,9 @@ class Reader(ctx: Context) {
     fun read(bitmap: Bitmap, lang: Lang): Result {
         val start = System.nanoTime()
         val api = engine(lang)
-        api.setImage(bitmap)
+        // Black and white, not colour: Tesseract's own colour handling loses light text on strong colours
+        // (white on Nivea blue read as nothing in colour, and perfectly in grey).
+        api.setImage(grey(bitmap))
         val raw = api.getUTF8Text() ?: ""
         val confidence = api.meanConfidence()
         api.clear()
@@ -132,6 +134,15 @@ class Reader(ctx: Context) {
         fun same(a: String, b: String): Boolean {
             fun norm(s: String) = s.replace("\u200D", "").split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
             return norm(a) == norm(b)
+        }
+
+        fun grey(src: Bitmap): Bitmap {
+            val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+            val paint = android.graphics.Paint().apply {
+                colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
+            }
+            android.graphics.Canvas(out).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(src, 0f, 0f, paint) }
+            return out
         }
 
         /** Small crops get bigger, big photos get smaller, so the second read sees a different picture. */

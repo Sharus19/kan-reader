@@ -52,9 +52,11 @@ final class Reader {
     func read(_ image: CGImage, lang: Lang) -> Result {
         lock.lock(); defer { lock.unlock() }
         let start = Date()
-        guard let api = engine(lang), let rgba = Reader.rgba(image) else { return Result(text: "", confidence: 0, ms: 0) }
-        rgba.data.withUnsafeBytes { raw in
-            TessBaseAPISetImage(api, raw.bindMemory(to: UInt8.self).baseAddress, Int32(rgba.width), Int32(rgba.height), 4, Int32(rgba.width * 4))
+        // Black and white, not colour: Tesseract's own colour handling loses light text on strong colours
+        // (white on Nivea blue read as nothing in colour, and perfectly in grey).
+        guard let api = engine(lang), let grey = Reader.grey(image) else { return Result(text: "", confidence: 0, ms: 0) }
+        grey.data.withUnsafeBytes { raw in
+            TessBaseAPISetImage(api, raw.bindMemory(to: UInt8.self).baseAddress, Int32(grey.width), Int32(grey.height), 1, Int32(grey.width))
         }
         var text = ""
         if let c = TessBaseAPIGetUTF8Text(api) { text = String(cString: c); TessDeleteText(c) }
@@ -150,13 +152,13 @@ final class Reader {
         return ctx.makeImage()
     }
 
-    private static func rgba(_ image: CGImage) -> (data: Data, width: Int, height: Int)? {
+    private static func grey(_ image: CGImage) -> (data: Data, width: Int, height: Int)? {
         let w = image.width, h = image.height
-        var data = Data(count: w * h * 4)
+        var data = Data(count: w * h)
         let ok = data.withUnsafeMutableBytes { raw -> Bool in
-            guard let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                                      space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            guard let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: CGColorSpaceCreateDeviceGray(),
+                                      bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
             ctx.setFillColor(UIColor.white.cgColor)
             ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
