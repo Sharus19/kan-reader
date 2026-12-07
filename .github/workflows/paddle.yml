@@ -1,0 +1,27 @@
+name: Tamil reader test (Tesseract vs PaddleOCR)
+
+on:
+  push:
+    branches: [main]
+    paths: ["bench/paddle_tamil.py", "bench/real/**", ".github/workflows/paddle.yml"]
+  workflow_dispatch:
+
+jobs:
+  tamil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: pip install paddlepaddle paddleocr pillow numpy
+      - run: python bench/paddle_tamil.py
+      - if: always()
+        run: test -f bench/out/tamil.md && cat bench/out/tamil.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tamil-test
+          path: bench/out/tamil.md

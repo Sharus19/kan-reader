@@ -1,0 +1,8 @@
+[
+ {"file": "ta_coconut_oil_screen.png", "lang": "ta", "key": ["தேங்காய் எண்ணெய்"], "note": "Photo of a laptop screen; decorative font"},
+ {"file": "en_cetaphil.png", "lang": "en", "key": ["Daily Facial", "Cleanser", "Normal to Oily Skin"]},
+ {"file": "en_mouthwash.png", "lang": "en", "key": ["Antiseptic", "Mouthwash", "Blue Mint"]},
+ {"file": "en_nivea_close.png", "lang": "en", "key": ["Body Lotion", "Essentially", "Enriched"]},
+ {"file": "en_nivea_far.png", "lang": "en", "key": ["Body Lotion", "Essentially", "Enriched"]},
+ {"file": "en_garam_masala.png", "lang": "en", "key": ["garam", "masala"]}
+]
