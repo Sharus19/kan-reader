@@ -119,6 +119,18 @@ class ReaderOnDeviceTest {
         assertTrue("A blank picture was read aloud", rows.none { it.item.level == "blank" && it.spoken })
     }
 
+    @Test
+    fun bundledSinhalaVoiceSpeaks() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val speaker = Speaker(ctx) {}
+        val t0 = System.nanoTime()
+        val seconds = speaker.synthesizeSinhalaForTest("විශ්වාස නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න.")
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        android.util.Log.i("KANBENCH", "Sinhala voice (Dilu): %.1f s of speech in %d ms".format(seconds, ms))
+        speaker.shutdown()
+        assertTrue("The bundled Sinhala voice produced no speech", seconds > 1.0)
+    }
+
     /** Real phone photos (bench/real): what Kan would say, and which key phrases it got. */
     private fun realPhotos(reader: Reader): String {
         val truth = runCatching { JSONArray(testAssets.open("real/truth.json").bufferedReader().readText()) }.getOrNull() ?: return "\nReal photos: missing\n"

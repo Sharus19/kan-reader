@@ -115,6 +115,13 @@ class Speaker(ctx: Context, private val onReady: () -> Unit) : TextToSpeech.OnIn
         done.await(5L + text.length / 8L, TimeUnit.SECONDS)
     }
 
+    /** For the on-device test: synthesize Sinhala with Dilu and return seconds of audio (0 when it fails). */
+    fun synthesizeSinhalaForTest(text: String): Double {
+        val engine = loadDilu() ?: return 0.0
+        val audio = engine.generate(text = text, sid = 0, speed = 0.95f)
+        return if (audio.sampleRate > 0) audio.samples.size.toDouble() / audio.sampleRate else 0.0
+    }
+
     // --- Dilu (bundled Sinhala) ---
 
     private fun loadDilu(): OfflineTts? {
