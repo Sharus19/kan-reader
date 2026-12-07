@@ -1,0 +1,31 @@
+name: Sinhala voice samples
+
+on:
+  push:
+    branches: [main]
+    paths: ["voice/**", ".github/workflows/voices.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install piper-tts transformers huggingface_hub numpy
+      - run: python voice/samples.py
+      - name: Publish samples
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="voices-${{ github.run_number }}"
+          gh release create "$tag" voice/out/*.mp3 --title "Sinhala voice samples $tag" --notes "Dilu (Piper, MIT) vs Meta MMS (CC-BY-NC) on Kan's sentences." --prerelease
