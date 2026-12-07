@@ -93,10 +93,7 @@ jobs:
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
           xcodebuild -project Kan.xcodeproj -scheme Kan -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Kan.xcarchive" DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO PROVISIONING_PROFILE_SPECIFIER="" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} archive | tail -n 30
-          # The archive is only ad-hoc signed ("-"). Export re-signs it, frameworks included, with Apple's cloud-managed distribution certificate,
-          # so these fresh build machines never create a new development certificate (Apple caps those).
+            CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} $AUTH archive | tail -n 30
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -109,6 +106,21 @@ jobs:
           PLIST
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Kan.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
             -exportPath "$RUNNER_TEMP/export" $AUTH | tail -n 30
+      - name: Revoke the development certificate this build created
+        # Fresh machines get a new Apple Development certificate each time and Apple caps them.
+        if: always() && env.HAS_KEY == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          if [ ! -f "$KEY" ]; then
+            BODY=$(printf '%s' "$ASC_KEY_P8" | tr -d '\r' | sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' | tr -d ' \n\t')
+            { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$BODY" | fold -w 64; echo; echo "-----END PRIVATE KEY-----"; } > "$KEY"
+          fi
+          pip3 install --break-system-packages -q pyjwt cryptography
+          ASC_KEY_PATH="$KEY" python3 scripts/asc_certs.py revoke-own
           rm -f "$KEY"
       - name: Skipped
         if: env.HAS_KEY != 'true'
