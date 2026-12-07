@@ -29,9 +29,10 @@ jobs:
       - name: Build for iPhone (unsigned, checks device code compiles)
         working-directory: ios
         run: |
-          set -o pipefail
           xcodebuild -project Kan.xcodeproj -scheme Kan -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
+            || { grep -E "error:" build.log | sort -u | head -30; tail -n 20 build.log; exit 1; }
+          tail -n 5 build.log
       - name: Run reading test on the simulator
         working-directory: ios
         run: |
