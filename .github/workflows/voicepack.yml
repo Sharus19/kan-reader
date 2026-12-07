@@ -1,0 +1,57 @@
+name: Sinhala voice pack (Dilu + sherpa-onnx)
+
+on:
+  push:
+    branches: [main]
+    paths: ["voice/make_pack.py", ".github/workflows/voicepack.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Find the latest sherpa-onnx release
+        id: sherpa
+        run: |
+          curl -fsSL https://api.github.com/repos/k2-fsa/sherpa-onnx/releases/latest > rel.json
+          tag=$(jq -r .tag_name rel.json); echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          jq -r '.assets[].name' rel.json | grep -Ei 'aar|ios' | tee assets.txt
+          ver=${tag#v}
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+      - run: pip install onnx huggingface_hub soundfile "sherpa-onnx==${{ steps.sherpa.outputs.ver }}"
+      - name: espeak-ng data
+        run: |
+          curl -fsSL -o e.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.tar.bz2
+          mkdir -p voice/pack/si && tar xjf e.tar.bz2 -C voice/pack/si
+      - run: python voice/make_pack.py
+      - name: Download the engine for Android and iOS
+        run: |
+          tag=${{ steps.sherpa.outputs.tag }}; ver=${{ steps.sherpa.outputs.ver }}
+          aar=$(grep -E "^sherpa-onnx-${ver}\.aar$" assets.txt || grep -E '\.aar$' assets.txt | grep -v static | head -1)
+          ios=$(grep -E "^sherpa-onnx-v?${ver}-ios\.tar\.bz2$" assets.txt || grep -E 'ios.*\.tar\.bz2$' assets.txt | grep -v -i 'no-tts\|asr' | head -1)
+          echo "aar=$aar ios=$ios"
+          curl -fsSL -o sherpa-onnx.aar "https://github.com/k2-fsa/sherpa-onnx/releases/download/$tag/$aar"
+          curl -fsSL -o sherpa-onnx-ios.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/$tag/$ios"
+          tar tjf sherpa-onnx-ios.tar.bz2 | head -20
+          # The Swift wrapper and bridging header that go with this version
+          curl -fsSL -o SherpaOnnx.swift "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/$tag/swift-api-examples/SherpaOnnx.swift"
+          curl -fsSL -o SherpaOnnx-Bridging-Header.h "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/$tag/swift-api-examples/SherpaOnnx-Bridging-Header.h"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd voice/pack && tar cjf ../../dilu-si.tar.bz2 si)
+          ls -la dilu-si.tar.bz2 sherpa-onnx.aar sherpa-onnx-ios.tar.bz2
+          tag="voicepack-${{ github.run_number }}"
+          gh release create "$tag" dilu-si.tar.bz2 sherpa-onnx.aar sherpa-onnx-ios.tar.bz2 SherpaOnnx.swift \
+            SherpaOnnx-Bridging-Header.h voice/pack/test-sherpa.wav \
+            --title "Sinhala voice pack $tag (sherpa-onnx ${{ steps.sherpa.outputs.tag }})" --prerelease \
+            --notes "Dilu Sinhala voice (MIT, chaturadilan/dilu-tts) converted for sherpa-onnx ${{ steps.sherpa.outputs.tag }} (Apache-2.0), plus the engine for Android and iOS."
