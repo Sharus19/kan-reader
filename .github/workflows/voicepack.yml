@@ -21,9 +21,11 @@ jobs:
       - name: Find the latest sherpa-onnx release
         id: sherpa
         run: |
-          curl -fsSL https://api.github.com/repos/k2-fsa/sherpa-onnx/releases/latest > rel.json
-          tag=$(jq -r .tag_name rel.json); echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          jq -r '.assets[].name' rel.json | grep -Ei 'aar|ios' | tee assets.txt
+          # Newest 1.x release: 2.x changed the Piper (espeak) front end and spoke nothing with this voice.
+          curl -fsSL "https://api.github.com/repos/k2-fsa/sherpa-onnx/releases?per_page=100" > all.json
+          tag=$(jq -r '[.[] | select(.tag_name | test("^v1\\.[0-9]+\\.[0-9]+$"))][0].tag_name' all.json)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "using $tag"
+          jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .assets[].name' all.json | grep -Ei 'aar|ios' | tee assets.txt
           ver=${tag#v}
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
       - run: pip install onnx huggingface_hub soundfile "sherpa-onnx==${{ steps.sherpa.outputs.ver }}"
