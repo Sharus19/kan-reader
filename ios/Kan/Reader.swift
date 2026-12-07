@@ -82,7 +82,9 @@ final class Reader {
         let lines = (request.results ?? [])
             .sorted { $0.boundingBox.minY > $1.boundingBox.minY }
             .compactMap { $0.topCandidates(1).first }
-        let conf = lines.isEmpty ? 0 : Int(lines.map { Double($0.confidence) }.reduce(0, +) / Double(lines.count) * 100)
+        var sum: Double = 0
+        for line in lines { sum += Double(line.confidence) }
+        let conf: Int = lines.isEmpty ? 0 : Int(sum / Double(lines.count) * 100)
         let text = lines.map(\.string).joined(separator: "\n")
         return Result(text: Reader.clean(text), confidence: conf, ms: Int(Date().timeIntervalSince(start) * 1000))
     }
