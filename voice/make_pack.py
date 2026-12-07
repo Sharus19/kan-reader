@@ -28,8 +28,13 @@ import sherpa_onnx, soundfile as sf
 tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
     vits=sherpa_onnx.OfflineTtsVitsModelConfig(model=str(PACK / "model.onnx"), tokens=str(PACK / "tokens.txt"),
                                                data_dir=str(PACK / "espeak-ng-data")),
-    num_threads=2)))
-audio = tts.generate("විශ්වාස නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න.", sid=0, speed=1.0)
+    num_threads=2, debug=True)))
+import os
+print("si files in espeak data:", [f for f in os.listdir(PACK / "espeak-ng-data") if f.startswith("si")])
+print("tokens:", sum(1 for _ in open(PACK / "tokens.txt", encoding="utf-8")), "lines; first:", open(PACK / "tokens.txt", encoding="utf-8").read()[:80].replace("\n", " | "))
+for text in ["Hello, this is a test.", "විශ්වාස නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න."]:
+    audio = tts.generate(text, sid=0, speed=1.0)
+    print(repr(text[:20]), "->", len(audio.samples), "samples at", audio.sample_rate)
 assert len(audio.samples) > audio.sample_rate * 0.5, "voice produced no audio"
 sf.write(str(PACK.parent / "test-sherpa.wav"), audio.samples, audio.sample_rate)
 print("ok", len(audio.samples) / audio.sample_rate, "s")
