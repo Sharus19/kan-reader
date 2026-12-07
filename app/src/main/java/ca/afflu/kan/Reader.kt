@@ -19,8 +19,9 @@ class Reader(ctx: Context) {
     data class Result(val text: String, val confidence: Int, val ms: Long)
 
     /** A checked reading: two looks at the same photo. [safe] means Kan may say it aloud. */
-    data class Checked(val text: String, val confidence: Int, val confidence2: Int, val agree: Boolean, val ms: Long) {
-        val safe: Boolean get() = text.isNotBlank() && agree && confidence >= MIN_CONFIDENCE
+    data class Checked(val text: String, val confidence: Int, val confidence2: Int, val agree: Boolean, val ms: Long,
+                       val minConfidence: Int = MIN_CONFIDENCE) {
+        val safe: Boolean get() = text.isNotBlank() && agree && confidence >= minConfidence
     }
 
     private val dataDir: File = File(ctx.filesDir, "ocr")
@@ -89,15 +90,16 @@ class Reader(ctx: Context) {
      */
     fun readChecked(bitmap: Bitmap, lang: Lang): Checked {
         val first = read(bitmap, lang)
-        if (first.text.isBlank() || first.confidence < MIN_CONFIDENCE) {
-            return Checked(first.text, first.confidence, 0, false, first.ms)
+        val bar = minConfidence(lang)
+        if (first.text.isBlank() || first.confidence < bar) {
+            return Checked(first.text, first.confidence, 0, false, first.ms, bar)
         }
         val second = read(otherSize(bitmap), lang)
         // Keep only the lines both reads saw the same way. One stray mark no longer throws the whole
         // label away, and every line we speak was still read identically twice.
         val kept = agreedLines(first.text, second.text)
         // When nothing agrees, keep the first read (for the log) and mark it unsafe: Kan says "not sure".
-        return Checked(kept.ifEmpty { first.text }, first.confidence, second.confidence, kept.isNotEmpty(), first.ms + second.ms)
+        return Checked(kept.ifEmpty { first.text }, first.confidence, second.confidence, kept.isNotEmpty(), first.ms + second.ms, bar)
     }
 
     /** Warm up a model in the background so the first real read is not slow. */
@@ -114,6 +116,13 @@ class Reader(ctx: Context) {
     companion object {
         /** Below this confidence on the first read, Kan says "not sure" instead of reading. */
         const val MIN_CONFIDENCE = 80
+
+        /**
+         * ML Kit scores its lines lower than Tesseract does (about 76% on clear bottle labels it read
+         * perfectly), so English uses a lower bar. The two matching reads still decide what is spoken.
+         */
+        const val MIN_CONFIDENCE_MLKIT = 65
+        fun minConfidence(lang: Lang) = if (lang == Lang.ENGLISH) MIN_CONFIDENCE_MLKIT else MIN_CONFIDENCE
 
         private val EDGE_MARKS = Regex("^[.,_|'\"`~\\-]+|[.,_|'\"`~\\-]+$")
 

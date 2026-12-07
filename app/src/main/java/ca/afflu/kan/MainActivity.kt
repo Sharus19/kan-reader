@@ -248,7 +248,7 @@ class MainActivity : AppCompatActivity() {
         val outcome = when {
             r.text.isBlank() -> "nothing"
             r.safe -> "read"
-            r.confidence < Reader.MIN_CONFIDENCE -> "not_sure"
+            r.confidence < r.minConfidence -> "not_sure"
             else -> "not_sure_disagree"
         }
         log.write("read", lang, aimMs, captureMs, r.ms, totalMs, r.text.length, r.confidence, outcome,
