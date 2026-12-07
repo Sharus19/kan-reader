@@ -72,6 +72,10 @@ dependencies {
     // English only: ML Kit has no Sinhala or Tamil, so those stay on Tesseract.
     implementation("com.google.mlkit:text-recognition:16.0.1")
 
+    // sherpa-onnx (Apache-2.0): runs the bundled Dilu Sinhala voice offline. The AAR and the voice are
+    // fetched at build time by scripts/fetch-voicepack.sh (too big for git).
+    implementation(files("libs/sherpa-onnx.aar"))
+
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

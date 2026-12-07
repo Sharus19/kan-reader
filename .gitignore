@@ -10,3 +10,8 @@ bench/out/
 motion/out/
 ios/Kan.xcodeproj/
 ios/build/
+# Fetched by scripts/fetch-voicepack.sh in CI
+app/libs/
+app/src/main/assets/voices/
+ios/Voices/
+ios/Vendor/

@@ -18,6 +18,10 @@ jobs:
       HAS_UPLOAD_KEY: ${{ secrets.KAN_KEYSTORE_B64 != '' }}
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch the Sinhala voice and speech engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fetch-voicepack.sh android
 
       - uses: actions/setup-java@v5
         with:

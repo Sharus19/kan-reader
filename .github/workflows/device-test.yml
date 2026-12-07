@@ -16,6 +16,10 @@ jobs:
         api-level: [24, 30]   # Android 7 (oldest we support) and Android 11
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch the Sinhala voice and speech engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fetch-voicepack.sh android
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
