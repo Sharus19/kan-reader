@@ -82,6 +82,12 @@ Kan reads money and medicine, so a wrong answer can cost someone money or harm t
 - **Android developers:** see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Testers in Sri Lanka:** photos of real labels, signs and bills (with permission) for the Phase 0 test set.
 
+## Built with
+
+- [Tesseract](https://github.com/tesseract-ocr/tesseract) (Apache-2.0) reads Sinhala and Tamil; English uses the phone's own reader (Apple Vision, Google ML Kit).
+- [Dilu](https://huggingface.co/chaturadilan/dilu-tts) (MIT), an open Sinhala voice by Dilexus, speaks Sinhala on phones that have no Sinhala voice of their own.
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) runs that voice offline, with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) data for pronunciation.
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
