@@ -16,6 +16,7 @@ enum class Lang(
     val ready: String,
     val reading: String,
     val notSure: String,
+    val partlyRead: String,    // after a reading that left out unclear lines (native check pending)
     val nothingFound: String,
     val noVoice: String,       // said in English when this language has no voice installed
     val languageHint: String,  // first launch: said in all three languages
@@ -28,6 +29,7 @@ enum class Lang(
         ready = "Ready. Press volume up to read.",
         reading = "Reading.",
         notSure = "Not sure. Move a little closer and try again.",
+        partlyRead = "Some of the text was not clear. Move a little closer and try again.",
         nothingFound = "No writing found. Try again.",
         noVoice = "",
         languageHint = "To change language, hold volume down.",
@@ -44,6 +46,7 @@ enum class Lang(
         ready = "සූදානම්. කියවීමට හඬ වැඩි කරන බොත්තම ඔබන්න.",
         reading = "කියවමින්.",
         notSure = "විශ්වාස නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න.",
+        partlyRead = "සමහර පේළි පැහැදිලි නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න.",
         nothingFound = "ලියවිල්ලක් හමු නොවීය. නැවත උත්සාහ කරන්න.",
         noVoice = "This phone has no Sinhala voice installed. The text is on the screen.",
         languageHint = "භාෂාව වෙනස් කිරීමට, හඬ අඩු කරන බොත්තම ඔබාගෙන සිටින්න.",
@@ -60,6 +63,7 @@ enum class Lang(
         ready = "தயார். படிக்க ஒலி கூட்டும் பொத்தானை அழுத்தவும்.",
         reading = "படிக்கிறது.",
         notSure = "உறுதியாக இல்லை. சற்று அருகில் வந்து மீண்டும் முயற்சிக்கவும்.",
+        partlyRead = "சில வரிகள் தெளிவாக இல்லை. சற்று அருகில் வந்து மீண்டும் முயற்சிக்கவும்.",
         nothingFound = "எழுத்து எதுவும் கிடைக்கவில்லை. மீண்டும் முயற்சிக்கவும்.",
         noVoice = "This phone has no Tamil voice installed. The text is on the screen.",
         languageHint = "மொழியை மாற்ற, ஒலி குறைக்கும் பொத்தானை அழுத்திப் பிடிக்கவும்.",

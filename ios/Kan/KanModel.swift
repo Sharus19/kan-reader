@@ -101,7 +101,7 @@ final class KanModel: ObservableObject {
         busy = false
         let outcome: String
         if r.text.isEmpty { outcome = "nothing" }
-        else if r.safe { outcome = "read" }
+        else if r.safe { outcome = r.partial ? "read_part" : "read" }
         else if r.confidence < Reader.minConfidence { outcome = "not_sure" }
         else { outcome = "not_sure_disagree" }
         log.write("read", lang, aimMs: aimMs, captureMs: captureMs, ocrMs: r.ms, totalMs: totalMs, chars: r.text.count,
@@ -109,12 +109,14 @@ final class KanModel: ObservableObject {
         info = "Aim \(aimMs) ms · photo \(captureMs) ms · read \(r.ms) ms · confidence \(r.confidence)% / \(r.confidence2)%" + (r.agree ? " · reads match" : "")
         // Felt as well as heard: a double tap when Kan reads, a buzz when it holds back.
         let feel = UINotificationFeedbackGenerator()
-        feel.notificationOccurred(outcome == "read" ? .success : outcome == "nothing" ? .error : .warning)
+        feel.notificationOccurred(r.safe ? .success : outcome == "nothing" ? .error : .warning)
         switch outcome {
         case "nothing":
             lastText = lang.nothingFound; status = lang.nothingFound; result = ""; say(lang.nothingFound)
-        case "read":
-            lastText = r.text; status = lang.nameInOwnScript; result = r.text; say(r.text)
+        case "read", "read_part":
+            let spoken = r.partial ? r.text + "\n" + lang.partlyRead : r.text
+            lastText = spoken   // Repeat must include the warning too
+            status = r.partial ? lang.partlyRead : lang.nameInOwnScript; result = r.text; say(spoken)
         default:
             // Safety rule: never read out a guess, and never show it either: a low-vision user could
             // try to read it from the screen. The guess stays in the test log only.

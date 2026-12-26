@@ -69,6 +69,15 @@ enum Lang: String, CaseIterable, Codable {
         }
     }
 
+    /// After a reading that left out unclear lines (native-speaker check pending).
+    var partlyRead: String {
+        switch self {
+        case .english: "Some of the text was not clear. Move a little closer and try again."
+        case .sinhala: "සමහර පේළි පැහැදිලි නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න."
+        case .tamil: "சில வரிகள் தெளிவாக இல்லை. சற்று அருகில் வந்து மீண்டும் முயற்சிக்கவும்."
+        }
+    }
+
     var nothingFound: String {
         switch self {
         case .english: "No writing found. Try again."

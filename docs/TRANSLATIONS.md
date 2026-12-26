@@ -10,6 +10,7 @@ Please open an issue or a pull request with corrections. Short and plain is bett
 | Ready. Press volume up to read. | සූදානම්. කියවීමට හඬ වැඩි කරන බොත්තම ඔබන්න. | தயார். படிக்க ஒலி கூட்டும் பொத்தானை அழுத்தவும். |
 | Reading. | කියවමින්. | படிக்கிறது. |
 | Not sure. Move a little closer and try again. | විශ්වාස නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න. | உறுதியாக இல்லை. சற்று அருகில் வந்து மீண்டும் முயற்சிக்கவும். |
+| Some of the text was not clear. Move a little closer and try again. (after a reading that left lines out) | සමහර පේළි පැහැදිලි නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න. | சில வரிகள் தெளிவாக இல்லை. சற்று அருகில் வந்து மீண்டும் முயற்சிக்கவும். |
 | No writing found. Try again. | ලියවිල්ලක් හමු නොවීය. නැවත උත්සාහ කරන්න. | எழுத்து எதுவும் கிடைக்கவில்லை. மீண்டும் முயற்சிக்கவும். |
 | To change language, hold volume down. (first launch) | භාෂාව වෙනස් කිරීමට, හඬ අඩු කරන බොත්තම ඔබාගෙන සිටින්න. | மொழியை மாற்ற, ஒலி குறைக்கும் பொத்தானை அழுத்திப் பிடிக்கவும். |
 | Repeat (button label) | නැවත | மீண்டும் |

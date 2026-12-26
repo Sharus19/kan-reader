@@ -16,6 +16,8 @@ final class Reader {
         let confidence2: Int
         let agree: Bool
         let ms: Int
+        /// Some lines were left out because the two reads differed. Kan must say so.
+        var partial: Bool = false
         var safe: Bool { !text.isEmpty && agree && confidence >= Reader.minConfidence }
     }
 
@@ -105,7 +107,8 @@ final class Reader {
         let kept = Reader.agreedLines(first.text, second.text)
         // When nothing agrees, keep the first read (for the log) and mark it unsafe: Kan says "not sure".
         return Checked(text: kept.isEmpty ? first.text : kept, confidence: first.confidence, confidence2: second.confidence,
-                       agree: !kept.isEmpty, ms: first.ms + second.ms)
+                       agree: !kept.isEmpty, ms: first.ms + second.ms,
+                       partial: !kept.isEmpty && Reader.leftOut(kept, first.text, second.text))
     }
 
     /// Lines of `a` that also appear in `b` (after tidying spaces), in order. Returns "" unless the kept
@@ -122,6 +125,17 @@ final class Reader {
         let total = count(lines.joined()), keptCount = count(kept.joined())
         guard keptCount >= 4, total > 0, Double(keptCount) / Double(total) >= 0.4 else { return "" }
         return kept.joined(separator: "\n")
+    }
+
+    /// True when either read saw a line that is not in `kept`. A dropped line can be the dose on a medicine
+    /// box, so Kan says that some of the text was not clear instead of skipping it silently.
+    static func leftOut(_ kept: String, _ a: String, _ b: String) -> Bool {
+        func norm(_ s: String) -> String {
+            s.replacingOccurrences(of: "\u{200D}", with: "").split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        }
+        let spoken = Set(kept.components(separatedBy: .newlines).map(norm))
+        let seen = a.components(separatedBy: .newlines) + b.components(separatedBy: .newlines)
+        return seen.map(norm).contains { !$0.isEmpty && !spoken.contains($0) }
     }
 
     // MARK: - Text tidy-up (same rules as Android Reader.clean)

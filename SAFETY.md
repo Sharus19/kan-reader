@@ -7,7 +7,7 @@ People will trust what Kan says about their money and their medicine. These rule
 - If the reading is unclear (low confidence, blur, nothing found), Kan says **"Not sure. Move a little closer and try again."** It does not read out a best guess.
 - The confidence threshold lives in `MainActivity.MIN_CONFIDENCE`. Phase 0 tunes it with real photos. It may only go down with test results that show it is still safe.
 
-Text is read twice: the photo as taken, then the same photo at another size. Kan reads it aloud only when the two readings match and Tesseract is at least 80% confident. On the benchmark this took wrongly spoken lines from 7 of 90 to 0, while still reading 70 of 90 (docs/OCR_BENCHMARK.md).
+Text is read twice: the photo as taken, then the same photo at another size. Kan reads aloud only the lines that both readings saw the same way, and only when the reader is confident enough (Tesseract at least 80%; ML Kit, used for English on Android, at least 65%, because it scores clear text lower). If any line was left out, Kan says **"Some of the text was not clear"** after the reading, and again on repeat, because the missing line could be a dose. On the benchmark this took wrongly spoken lines from 7 of 90 to 0, while still reading 70 of 90 (docs/OCR_BENCHMARK.md).
 
 ## 2. Money is spoken only after two matching reads.
 
@@ -21,7 +21,7 @@ When money recognition arrives (Phase 1), Kan says an amount only when two separ
 
 ## 4. Nothing leaves the phone.
 
-- The app has no internet permission.
+- The app has no internet permission. ML Kit asks for one, so the manifest removes it, along with ML Kit's usage reporting. CI checks every build (`scripts/check-permissions.sh`).
 - Logs hold timings and counts only: no photos and no recognised text.
 - A tester shares a log only by pressing **Share log** themselves.
 
