@@ -250,6 +250,7 @@ class MainActivity : AppCompatActivity() {
         busy = false
         val outcome = when {
             r.text.isBlank() -> "nothing"
+            r.safe && r.partial -> "read_part"
             r.safe -> "read"
             r.confidence < r.minConfidence -> "not_sure"
             else -> "not_sure_disagree"
@@ -261,7 +262,7 @@ class MainActivity : AppCompatActivity() {
 
         // Felt as well as heard: a short confirm when Kan reads, a longer buzz when it holds back.
         window.decorView.performHapticFeedback(
-            if (outcome == "read") HapticFeedbackConstants.VIRTUAL_KEY else HapticFeedbackConstants.LONG_PRESS,
+            if (r.safe) HapticFeedbackConstants.VIRTUAL_KEY else HapticFeedbackConstants.LONG_PRESS,
             HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
         when (outcome) {
             "nothing" -> { lastText = lang.nothingFound; status(lang.nothingFound); resultView.text = ""; say(lang.nothingFound) }
@@ -274,10 +275,11 @@ class MainActivity : AppCompatActivity() {
                 say(lang.notSure)
             }
             else -> {
-                lastText = r.text
-                status(lang.nameInOwnScript)
+                val spoken = if (r.partial) r.text + "\n" + lang.partlyRead else r.text
+                lastText = spoken   // Repeat must include the warning too
+                status(if (r.partial) lang.partlyRead else lang.nameInOwnScript)
                 resultView.text = r.text
-                say(r.text)
+                say(spoken)
             }
         }
         if (step == 1) { step = 2; prompt() }
@@ -291,6 +293,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun nextLanguage() {
         lang = lang.next()
+        lastText = null   // the old text is in another language, so the new voice would garble it
         Lang.save(this, lang)
         status(lang.nameInOwnScript)
         info("Language: ${lang.nameInOwnScript}")

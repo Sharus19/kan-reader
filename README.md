@@ -1,12 +1,12 @@
 # Kan reader
 
-**Kan** is a free, offline reader for blind and low-vision people in Sri Lanka. It runs on cheap used Android phones and reads money and printed text aloud in Sinhala, Tamil and English.
+**Kan** is a free, offline reader for blind and low-vision people in Sri Lanka. It runs on cheap used Android phones and reads printed text aloud in Sinhala, Tamil and English.
 
 *கண் (kaṇ) means eye in Tamil. කන් (kan) means ears in Sinhala. The phone looks, and you hear.*
 
 Website: [kan.afflu.ca](https://kan.afflu.ca)
 
-> **Status: Phase 0, an early test app.** It is for testing on spare phones, not for real users yet. Money recognition is not in this version.
+> **Status: Phase 0, an early test app.** It is for testing on spare phones, not for real users yet. The first public release reads **printed text only**: labels, letters, bills and signs. Reading money comes next, after its own testing. What has to be true before release: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
 ## How it works
 
@@ -20,7 +20,9 @@ The whole phone is one app, and one button does the main job.
 
 The screen is only for sighted helpers and testers. Everything a user needs is spoken.
 
-Everything happens on the phone. The app has **no internet permission**, so it cannot send photos or text anywhere.
+Everything happens on the phone. The app has **no internet permission**, so it cannot send photos or text anywhere. CI checks this on every Android build.
+
+Android test builds 27 to 46 (2026-12-07) did ask for internet access, because a Google library added it. Kan itself sent nothing, but please replace those builds with a newer one.
 
 
 ## Free, always
@@ -47,7 +49,7 @@ Each read adds a row of timings to a log file (no photos, no text), which a test
 2. Allow your browser to install unknown apps when Android asks.
 3. Open Kan and allow the camera.
 
-Each test build is signed with a temporary key, so uninstall the old version before installing a newer one.
+Test builds install as a separate app called **Kan test**, and each new one installs over the last. If you have a build from before 2026-12-27, delete it: it will not update.
 
 ## Build it yourself
 
@@ -74,13 +76,14 @@ The APK lands in `app/build/outputs/apk/debug/`.
 
 ## Safety rules
 
-Kan reads money and medicine, so a wrong answer can cost someone money or harm their health. The rules in [SAFETY.md](SAFETY.md) are part of the product. Please read them before changing how results are spoken.
+People will use Kan for medicine and bills, so a wrong answer can cost someone money or harm their health. The rules in [SAFETY.md](SAFETY.md) are part of the product. Please read them before changing how results are spoken.
 
 ## Help wanted
 
 - **Native speakers:** check the Sinhala and Tamil phrases in [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md).
 - **Android developers:** see [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Testers in Sri Lanka:** photos of real labels, signs and bills (with permission) for the Phase 0 test set.
+- **Testers:** follow [docs/TESTERS.md](docs/TESTERS.md). It takes about 45 minutes.
+- **Photos from Sri Lanka:** photos of real labels, signs and bills (with permission) for the Phase 0 test set.
 
 ## Built with
 

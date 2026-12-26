@@ -74,6 +74,17 @@ final class ReaderTests: XCTestCase {
         XCTAssertGreaterThan(rows.filter { $0.1.safe && $0.2 }.count, 40, "Reading looks broken")
     }
 
+    /// A line that only one read saw must never vanish silently: it could be the dose.
+    func testLeftOutLinesAreReported() {
+        let a = "Paracetamol\n500 mg tablets\nTake 2 every 6 hours"
+        let b = "Paracetamol\n500 mg tablets\nTake 7 every 6 hours"
+        let kept = Reader.agreedLines(a, b)
+        XCTAssertFalse(kept.contains("every"), "The unclear dose was kept")
+        XCTAssertTrue(Reader.leftOut(kept, a, b), "The missing dose was not reported")
+        XCTAssertTrue(Reader.leftOut("Paracetamol", "Paracetamol", "Paracetamol\n10 mg"), "A line only the second read saw was not reported")
+        XCTAssertFalse(Reader.leftOut(Reader.agreedLines(a, a), a, a), "A full reading was called partial")
+    }
+
     func testBundledSinhalaVoiceSpeaks() {
         let start = Date()
         let seconds = Speaker().synthesizeSinhalaForTest("විශ්වාස නැත. ටිකක් ළං වී නැවත උත්සාහ කරන්න.")
@@ -93,7 +104,7 @@ final class ReaderTests: XCTestCase {
             let lang: Lang = ["si": .sinhala, "ta": .tamil][r["lang"] as! String] ?? .english
             let c = reader.readChecked(img, lang: lang)
             let keys = r["key"] as! [String]
-            let said = c.safe ? c.text.replacingOccurrences(of: "\n", with: " / ") : "(not sure)"
+            let said = c.safe ? c.text.replacingOccurrences(of: "\n", with: " / ") + (c.partial ? " [+ some text was not clear]" : "") : "(not sure)"
             let hit = keys.filter { c.safe && norm(c.text).localizedCaseInsensitiveContains(norm($0)) }.count
             md.append("- \(file): \(hit)/\(keys.count) key phrases. Said: `\(said)` (\(c.confidence)% / \(c.confidence2)%)")
         }

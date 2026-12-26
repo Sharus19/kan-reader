@@ -20,7 +20,9 @@ class Reader(ctx: Context) {
 
     /** A checked reading: two looks at the same photo. [safe] means Kan may say it aloud. */
     data class Checked(val text: String, val confidence: Int, val confidence2: Int, val agree: Boolean, val ms: Long,
-                       val minConfidence: Int = MIN_CONFIDENCE) {
+                       val minConfidence: Int = MIN_CONFIDENCE,
+                       /** Some lines were left out because the two reads differed. Kan must say so. */
+                       val partial: Boolean = false) {
         val safe: Boolean get() = text.isNotBlank() && agree && confidence >= minConfidence
     }
 
@@ -99,7 +101,8 @@ class Reader(ctx: Context) {
         // label away, and every line we speak was still read identically twice.
         val kept = agreedLines(first.text, second.text)
         // When nothing agrees, keep the first read (for the log) and mark it unsafe: Kan says "not sure".
-        return Checked(kept.ifEmpty { first.text }, first.confidence, second.confidence, kept.isNotEmpty(), first.ms + second.ms, bar)
+        return Checked(kept.ifEmpty { first.text }, first.confidence, second.confidence, kept.isNotEmpty(), first.ms + second.ms, bar,
+            partial = kept.isNotEmpty() && leftOut(kept, first.text, second.text))
     }
 
     /** Warm up a model in the background so the first real read is not slow. */
@@ -160,6 +163,16 @@ class Reader(ctx: Context) {
             val keptCount = count(kept.joinToString(""))
             if (keptCount < 4 || total == 0 || keptCount.toDouble() / total < 0.4) return ""
             return kept.joinToString("\n")
+        }
+
+        /**
+         * True when either read saw a line that is not in [kept]. A dropped line can be the dose on a
+         * medicine box, so Kan says that some of the text was not clear instead of skipping it silently.
+         */
+        fun leftOut(kept: String, a: String, b: String): Boolean {
+            fun norm(s: String) = s.replace("\u200D", "").split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+            val spoken = kept.lines().map(::norm).toHashSet()
+            return (a.lines() + b.lines()).map(::norm).any { it.isNotEmpty() && it !in spoken }
         }
 
         fun same(a: String, b: String): Boolean {

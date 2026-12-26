@@ -119,6 +119,26 @@ class ReaderOnDeviceTest {
         assertTrue("A blank picture was read aloud", rows.none { it.item.level == "blank" && it.spoken })
     }
 
+    /** A line that only one read saw must never vanish silently: it could be the dose. */
+    @Test
+    fun leftOutLinesAreReported() {
+        val a = "Paracetamol\n500 mg tablets\nTake 2 every 6 hours"
+        val b = "Paracetamol\n500 mg tablets\nTake 7 every 6 hours"
+        val kept = Reader.agreedLines(a, b)
+        assertTrue("The unclear dose was kept", !kept.contains("every"))
+        assertTrue("The missing dose was not reported", Reader.leftOut(kept, a, b))
+        assertTrue("A line only the second read saw was not reported", Reader.leftOut("Paracetamol", "Paracetamol", "Paracetamol\n10 mg"))
+        assertTrue("A full reading was called partial", !Reader.leftOut(Reader.agreedLines(a, a), a, a))
+    }
+
+    /** Kan promises it cannot send anything anywhere. */
+    @Test
+    fun appHasNoInternetPermission() {
+        val asked = app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+            .requestedPermissions.orEmpty().toList()
+        assertTrue("Network permission found: $asked", asked.none { it.endsWith(".INTERNET") || it.endsWith(".ACCESS_NETWORK_STATE") })
+    }
+
     @Test
     fun bundledSinhalaVoiceSpeaks() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
@@ -141,7 +161,7 @@ class ReaderOnDeviceTest {
             val c = reader.readChecked(bmp, langOf(o.getString("lang")))
             val keys = o.getJSONArray("key").let { a -> (0 until a.length()).map { a.getString(it) } }
             val hit = keys.count { c.safe && norm(c.text).contains(norm(it), ignoreCase = true) }
-            val said = if (c.safe) c.text.replace("\n", " / ") else "(not sure)"
+            val said = if (c.safe) c.text.replace("\n", " / ") + (if (c.partial) " [+ some text was not clear]" else "") else "(not sure)"
             md.append("- ${o.getString("file")}: $hit/${keys.size} key phrases. Said: `$said` (${c.confidence}% / ${c.confidence2}%)\n")
         }
         return md.toString()

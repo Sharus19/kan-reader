@@ -16,12 +16,23 @@ android {
         targetSdk = 36    // Google Play requires API 36 for new apps from 2026-08-31
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+        // Published test builds leave out the emulator-only (x86) engines, which add over 100 MB to the download.
+        if (System.getenv("KAN_ARM_ONLY") == "true") ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Play upload key. CI fills these from repository secrets; without them only debug builds are made.
     val keystore = System.getenv("KAN_KEYSTORE_PATH")
     signingConfigs {
+        // Test builds share one fixed key, so a new one installs over the last one. The key is public on
+        // purpose (like Android's debug key), which is why test builds use their own app id, ca.afflu.kan.test:
+        // nothing signed with it can ever replace the real app from Google Play.
+        getByName("debug") {
+            storeFile = file("signing/kan-test.jks")
+            storePassword = "android"
+            keyAlias = "kan-test"
+            keyPassword = "android"
+        }
         if (keystore != null) {
             create("upload") {
                 storeFile = file(keystore)
@@ -33,8 +44,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            resValue("string", "app_name", "Kan test")
+        }
         release {
             isMinifyEnabled = false
+            resValue("string", "app_name", "Kan")
             if (keystore != null) signingConfig = signingConfigs.getByName("upload")
         }
     }
